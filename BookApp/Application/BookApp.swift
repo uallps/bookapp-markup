@@ -9,12 +9,20 @@ struct BookApp: App {
     @State private var selection: String? = "libros"
 #endif
     @State private var dueDates: DueDatePlugin
+#if Notas
+    @State private var notesPlugin: NotesPlugin
+#endif
 
     /// Los plugins se crean y se registran una sola vez, al arrancar la app.
     init() {
         let dueDates = DueDatePlugin()
         PluginRegistry.shared.register(dueDates)
         _dueDates = State(wrappedValue: dueDates)
+#if Notas
+        let notes = NotesPlugin()
+        PluginRegistry.shared.register(notes)
+        _notesPlugin = State(wrappedValue: notes)
+#endif
     }
 
     var body: some Scene {

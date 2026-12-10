@@ -443,9 +443,6 @@ struct BookListView: View {
                 .buttonStyle(.bordered)
 #endif
             }
-            .padding(6)
-            .background(Color.bookPaper)
-            .cornerRadius(10)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)

@@ -80,7 +80,7 @@ struct AddBookView: View {
         let innerH = max(300.0, totalH - 16.0)
         let pageW = max(240.0, ((totalW - 16.0 - 10.0) / 2.0).rounded(.down))
 
-        return HStack(spacing: 0) {
+        return HStack(alignment: .top, spacing: 0) {
             // Página izquierda: formulario del nuevo libro
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
@@ -158,7 +158,8 @@ struct AddBookView: View {
                     .frame(width: 8, height: 28)
                 Spacer(minLength: 0)
             }
-            .shelfFrame(width: 10.0, height: innerH)
+            .frame(width: 10)
+            .frame(maxHeight: .infinity)
             .background(Color.bookGutterShadow.opacity(0.18))
 
             // Página derecha: vista previa en vivo de la portada y ficha
@@ -243,7 +244,6 @@ struct AddBookView: View {
         .padding(8)
         .background(accent)
         .cornerRadius(12)
-        .shelfFrame(width: totalW, height: totalH)
     }
 
     private func statusButtonLabel(for item: ReadingStatus) -> String {

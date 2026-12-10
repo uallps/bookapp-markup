@@ -30,7 +30,7 @@ final class BookDetailDraft {
 
 /// Detalle de un libro presentado como libro abierto a doble página tras una animación 3D de apertura:
 /// - Página izquierda: ficha, selector visual de estado (`Pendiente`, `Leyendo`, `Terminado`) y edición.
-/// - Página derecha: cuaderno de notas (`BookNotesPageView`) preparado para el módulo de anotaciones.
+/// - Página derecha: vista aportada por un `ViewPlugin` activo o `BookSummaryPageView` por defecto.
 struct BookDetailView: View {
     @Binding var book: Book
     @Binding var dueDate: Date?
@@ -38,6 +38,8 @@ struct BookDetailView: View {
     var popupHeight: Double? = nil
     var onDelete: (() -> Void)? = nil
     var onDone: (() -> Void)? = nil
+
+    @Environment(AppConfig.self) private var config
 
 #if os(Windows)
     let draft: BookDetailDraft
@@ -192,7 +194,7 @@ struct BookDetailView: View {
         let innerH = max(300.0, totalH - 16.0)
         let pageW = max(240.0, ((totalW - 16.0 - 10.0) / 2.0).rounded(.down))
 
-        return HStack(spacing: 0) {
+        return HStack(alignment: .top, spacing: 0) {
             // Página izquierda: ficha, selector de estado y formulario
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
@@ -242,16 +244,23 @@ struct BookDetailView: View {
 
             // Pliegue central del lomo (gutter)
             bookGutter(accent: accent)
-#if !os(iOS)
-                .shelfFrame(width: 10.0, height: innerH)
-#endif
 
-            // Página derecha: cuaderno de notas
-            BookNotesPageView(bookTitle: displayTitle, accentColor: accent)
+            // Página derecha: aportada por ViewPlugin (p. ej. Notas) o ficha resumen Ex Libris
 #if os(iOS)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            rightBookPage(
+                displayTitle: displayTitle,
+                displayAuthor: trimmedAuthor.isEmpty ? "Autor desconocido" : trimmedAuthor,
+                accent: accent,
+                pageSize: nil
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
 #else
-                .shelfFrame(width: pageW, height: innerH)
+            rightBookPage(
+                displayTitle: displayTitle,
+                displayAuthor: trimmedAuthor.isEmpty ? "Autor desconocido" : trimmedAuthor,
+                accent: accent,
+                pageSize: (width: pageW, height: innerH)
+            )
 #endif
         }
         .padding(8)
@@ -259,9 +268,34 @@ struct BookDetailView: View {
         .cornerRadius(12)
 #if os(iOS)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-#else
-        .shelfFrame(width: totalW, height: totalH)
 #endif
+    }
+
+    @ViewBuilder
+    private func rightBookPage(
+        displayTitle: String,
+        displayAuthor: String,
+        accent: Color,
+        pageSize: (width: Double, height: Double)?
+    ) -> some View {
+        if let pluginPage = PluginRegistry.shared.bookDetailPageView(
+            for: book,
+            accentColor: accent,
+            pageSize: pageSize,
+            isEnabled: config.showNotes
+        ) {
+            pluginPage
+        } else {
+            BookSummaryPageView(
+                title: displayTitle,
+                author: displayAuthor,
+                status: currentStatus,
+                totalPages: currentPagesInt,
+                estimatedReadingTime: estimatedReadingTimeText,
+                accentColor: accent,
+                pageSize: pageSize
+            )
+        }
     }
 
     private func leftPageHeader(title: String, author: String, accent: Color) -> some View {

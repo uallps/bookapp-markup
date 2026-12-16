@@ -217,6 +217,7 @@ struct BookListView: View {
 #endif
 #if os(Windows)
     @State private var editingDraft: BookDetailDraft?
+    @State private var addingDraft: AddBookDraft?
     @State private var containerWidth: Double = 760
     @State private var containerHeight: Double = 560
 #else
@@ -317,25 +318,6 @@ struct BookListView: View {
                     reorderBanner
                 }
 
-#if os(Windows)
-                ScrollView {
-                    ShelfGridContentView(
-                        viewModel: viewModel,
-                        isReordering: isReordering,
-                        cellWidth: currentCellWidth,
-                        cellHeight: currentCellHeight,
-                        woodHeight: currentWoodHeight,
-                        rowWidth: currentRowWidth,
-                        onSelectBook: { id in
-                            if let book = viewModel.book(id: id) {
-                                editingDraft = BookDetailDraft(book: book, dueDate: dueDates.dueDate(for: id))
-                            }
-                            activePopup = .book(id)
-                        }
-                    )
-                    .background(config.shelfBackgroundColor)
-                }
-#else
                 ZStack(alignment: .topLeading) {
                     GeometryReader { geo in
                         let measuredW = Double(geo.size.width)
@@ -353,14 +335,21 @@ struct BookListView: View {
                             woodHeight: currentWoodHeight,
                             rowWidth: currentRowWidth,
                             onSelectBook: { id in
+#if os(Windows)
+                                if let book = viewModel.book(id: id) {
+                                    editingDraft = BookDetailDraft(book: book, dueDate: dueDates.dueDate(for: id))
+                                }
+#endif
                                 activePopup = .book(id)
                             }
                         )
+#if os(Windows)
+                        .background(config.shelfBackgroundColor)
+#endif
                     }
                     .frame(minWidth: 0, maxWidth: .infinity)
                 }
                 .frame(minWidth: 0, maxWidth: .infinity)
-#endif
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(config.shelfBackgroundColor)
@@ -422,6 +411,9 @@ struct BookListView: View {
                     showingAddBook = true
 #else
                     isReordering = false
+#if os(Windows)
+                    addingDraft = AddBookDraft()
+#endif
                     activePopup = .addBook
 #endif
                 }
@@ -548,6 +540,20 @@ struct BookListView: View {
             }
 
         case .addBook:
+#if os(Windows)
+            AddBookView(
+                draft: addingDraft,
+                popupWidth: width,
+                popupHeight: height,
+                onCreate: { newBook in
+                    closePopup()
+                    viewModel.addBook(newBook)
+                },
+                onCancel: {
+                    closePopup()
+                }
+            )
+#else
             AddBookView(
                 popupWidth: width,
                 popupHeight: height,
@@ -559,6 +565,7 @@ struct BookListView: View {
                     closePopup()
                 }
             )
+#endif
 
         case .settings:
             SettingsView(
@@ -571,6 +578,7 @@ struct BookListView: View {
     private func closePopup() {
 #if os(Windows)
         editingDraft = nil
+        addingDraft = nil
 #endif
         activePopup = nil
     }

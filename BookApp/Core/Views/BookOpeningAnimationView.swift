@@ -14,6 +14,10 @@ private final class OpeningTimerHolder {
         timer?.invalidate()
         timer = nil
     }
+
+    deinit {
+        invalidate()
+    }
 }
 
 enum BookOpeningEmblem {
@@ -110,9 +114,19 @@ struct BookOpeningAnimationView: View {
             }
 #endif
 
+#if os(Windows)
+            Text(subtitle)
+                .bookCaption(color: Color.bookInkDark.opacity(0.75))
+#else
             Text(subtitle)
                 .bookCaption(color: .white)
+#endif
         }
+#if os(Windows)
+        .padding(16)
+        .background(Color.bookPaper)
+        .cornerRadius(12)
+#endif
         .onAppear {
             startAnimation()
         }

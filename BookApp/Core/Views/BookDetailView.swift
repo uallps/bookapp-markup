@@ -256,11 +256,12 @@ struct BookDetailView: View {
         }
         .padding(8)
         .background(accent)
-        .cornerRadius(12)
 #if os(iOS)
+        .cornerRadius(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
 #else
         .shelfFrame(width: totalW, height: totalH)
+        .cornerRadius(12)
 #endif
     }
 
@@ -312,7 +313,7 @@ struct BookDetailView: View {
             Text("Estado de lectura")
                 .bookCaption(color: Color.bookInkDark.opacity(0.75))
 
-            HStack(spacing: 6) {
+            HStack(spacing: 4) {
                 ForEach(ReadingStatus.allCases) { item in
                     let isSelected = currentStatus == item
                     Button(statusButtonLabel(for: item)) {
@@ -330,11 +331,19 @@ struct BookDetailView: View {
     }
 
     private func statusButtonLabel(for item: ReadingStatus) -> String {
+#if os(Windows)
+        switch item {
+        case .pending:  return "Pendiente"
+        case .reading:  return "Leyendo"
+        case .finished: return "Terminado"
+        }
+#else
         switch item {
         case .pending:  return "○ Pendiente"
         case .reading:  return "◐ Leyendo"
         case .finished: return "✓ Terminado"
         }
+#endif
     }
 
     @ViewBuilder

@@ -42,6 +42,8 @@ struct BookNotesPageView: View {
                         .foregroundColor(.bookInkDark)
                     Text("Aquí podrás guardar citas favoritas, ideas clave y tus apuntes de lectura próximamente.")
                         .bookCaption(color: .bookInkDark.opacity(0.7))
+                        .lineLimit(nil)
+                        .frame(maxWidth: .infinity, alignment: .leading)
 
                     Button("+ Añadir nota (próximamente)") {}
                         .disabled(true)

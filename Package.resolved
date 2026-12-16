@@ -1,5 +1,5 @@
 {
-  "originHash" : "886cd0cc11b3bdfa2c0a30cb26a9ef3b8c5697406adca994ebe35436ef5e2378",
+  "originHash" : "17329db217fdb02e2d7b4743792a36601c8e8c6629be928bef7c648ecc3c5256",
   "pins" : [
     {
       "identity" : "swift-syntax",
@@ -16,7 +16,7 @@
       "location" : "https://github.com/ualacg019/SwiftOpenUI.git",
       "state" : {
         "branch" : "develop",
-        "revision" : "97dc7c81154aa2b37077f73e5c2f45402b5a758d"
+        "revision" : "74452b9743efa26b184205e83b5c3342f73825cd"
       }
     }
   ],

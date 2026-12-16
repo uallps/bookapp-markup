@@ -79,6 +79,7 @@ struct SettingsView: View {
                     }
                 }
                 .shelfFrame(width: popupWidth ?? 760.0, height: popupHeight ?? 520.0)
+                .cornerRadius(12)
             }
         }
 #endif
@@ -218,12 +219,22 @@ struct SettingsView: View {
                     Text("TEMAS RÁPIDOS")
                         .bookCaption(color: Color.bookInkDark.opacity(0.6))
 
-                    HStack(spacing: 6) {
-                        ForEach(shelfThemePresets) { preset in
-                            Button(preset.name) {
-                                applyPreset(preset)
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 6) {
+                            ForEach(Array(shelfThemePresets[..<2])) { preset in
+                                Button(preset.name) {
+                                    applyPreset(preset)
+                                }
+                                .buttonStyle(.bordered)
                             }
-                            .buttonStyle(.bordered)
+                        }
+                        HStack(spacing: 6) {
+                            ForEach(Array(shelfThemePresets[2...])) { preset in
+                                Button(preset.name) {
+                                    applyPreset(preset)
+                                }
+                                .buttonStyle(.bordered)
+                            }
                         }
                     }
 
@@ -232,7 +243,7 @@ struct SettingsView: View {
 
                     VStack(spacing: 8) {
                         colorPickerRow(
-                            title: "Color de las estanterías",
+                            title: "Color de baldas",
                             color: config.shelfWoodColor,
                             rgb: (config.shelfWoodRed, config.shelfWoodGreen, config.shelfWoodBlue)
                         ) {
@@ -270,8 +281,8 @@ struct SettingsView: View {
         }
         .padding(8)
         .background(Color.settingsCover)
-        .cornerRadius(12)
         .shelfFrame(width: totalW, height: totalH)
+        .cornerRadius(12)
     }
 
     private var leftPageHeader: some View {
@@ -319,6 +330,8 @@ struct SettingsView: View {
             Toggle(title, isOn: isOn)
             Text(subtitle)
                 .bookCaption(color: Color.bookInkDark.opacity(0.65))
+                .lineLimit(nil)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -419,7 +432,7 @@ struct SettingsView: View {
         rgb: (r: Double, g: Double, b: Double),
         action: @escaping () -> Void
     ) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             Rectangle()
                 .fill(color)
                 .frame(width: 24, height: 24)
@@ -432,12 +445,12 @@ struct SettingsView: View {
                     .bookCaption(color: Color.bookInkDark.opacity(0.65))
             }
 
-            Spacer()
+            Spacer(minLength: 4)
 
             Button("Cambiar", action: action)
                 .buttonStyle(.bordered)
         }
-        .padding(10)
+        .padding(8)
         .background(Color.bookPaperEdge.opacity(0.45))
         .cornerRadius(8)
     }

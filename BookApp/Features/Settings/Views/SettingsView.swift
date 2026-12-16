@@ -78,7 +78,6 @@ struct SettingsView: View {
                         .shelfFrame(width: popupWidth ?? 760.0, height: popupHeight ?? 520.0)
                     }
                 }
-                .shelfFrame(width: popupWidth ?? 760.0, height: popupHeight ?? 520.0)
                 .cornerRadius(12)
             }
         }
@@ -94,6 +93,9 @@ struct SettingsView: View {
                 Toggle("Mostrar fechas de vencimiento", isOn: $config.showDueDates)
 #if Prioridades
                 Toggle("Mostrar prioridades", isOn: $config.showPriorities)
+#endif
+#if Notas
+                Toggle("Mostrar notas y citas", isOn: $config.showNotes)
 #endif
             }
 
@@ -140,7 +142,7 @@ struct SettingsView: View {
         let innerH = max(300.0, totalH - 16.0)
         let pageW = max(240.0, ((totalW - 16.0 - 10.0) / 2.0).rounded(.down))
 
-        return HStack(spacing: 0) {
+        return HStack(alignment: .top, spacing: 0) {
             // Página izquierda: Preferencias y Almacenamiento
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
@@ -165,6 +167,13 @@ struct SettingsView: View {
                             title: "Mostrar prioridades",
                             subtitle: "Añade la etiqueta de prioridad en los lomos y en la ficha del libro.",
                             isOn: $config.showPriorities
+                        )
+#endif
+#if Notas
+                        preferenceCard(
+                            title: "Mostrar notas y citas",
+                            subtitle: "Habilita el cuaderno de notas y citas en la página derecha de cada libro.",
+                            isOn: $config.showNotes
                         )
 #endif
                     }
@@ -203,7 +212,6 @@ struct SettingsView: View {
 
             // Pliegue central con marcapáginas azul cobalto
             settingsGutter
-                .shelfFrame(width: 10.0, height: innerH)
 
             // Página derecha: Taller de estantería
             ScrollView {
@@ -281,7 +289,6 @@ struct SettingsView: View {
         }
         .padding(8)
         .background(Color.settingsCover)
-        .shelfFrame(width: totalW, height: totalH)
         .cornerRadius(12)
     }
 

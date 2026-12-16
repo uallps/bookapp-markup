@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 /// Registro de plugins. El núcleo habla con el registro, nunca con un plugin concreto.
 final class PluginRegistry {
@@ -20,6 +21,31 @@ final class PluginRegistry {
     /// Los plugins que quieren saber cuándo se borra un libro.
     private var dataPlugins: [DataPlugin] {
         plugins.compactMap { $0 as? DataPlugin }
+    }
+
+    /// Los plugins que aportan vistas en puntos de extensión del núcleo.
+    private var viewPlugins: [ViewPlugin] {
+        plugins.compactMap { $0 as? ViewPlugin }
+    }
+
+    /// Devuelve la primera vista aportada por los plugins para el detalle de un libro.
+    func bookDetailPageView(
+        for book: Book,
+        accentColor: Color,
+        pageSize: (width: Double, height: Double)? = nil,
+        isEnabled: Bool
+    ) -> AnyView? {
+        for plugin in viewPlugins {
+            if let view = plugin.bookDetailPageView(
+                for: book,
+                accentColor: accentColor,
+                pageSize: pageSize,
+                isEnabled: isEnabled
+            ) {
+                return view
+            }
+        }
+        return nil
     }
 
     /// Avisa a los plugins de datos de que un libro se va a borrar.

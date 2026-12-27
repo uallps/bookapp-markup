@@ -5,9 +5,11 @@ import SwiftUI
 struct BookApp: App {
     /// Una sola configuración para toda la app: la comparten Libros, Ajustes y los plugins.
     @State private var config: AppConfig
-    @State private var selection: String? = "libros"
     @State private var dueDates: DueDatePlugin
     @State private var bookListViewModel: BookListViewModel
+#if Notas
+    @State private var notesPlugin: NotesPlugin
+#endif
 #if Estadisticas
     private let statisticsPlugin = StatisticsPlugin()
 #endif
@@ -17,6 +19,11 @@ struct BookApp: App {
         let config = AppConfig()
         let dueDates = DueDatePlugin()
         PluginRegistry.shared.register(dueDates)
+#if Notas
+        let notes = NotesPlugin()
+        PluginRegistry.shared.register(notes)
+        _notesPlugin = State(wrappedValue: notes)
+#endif
 #if Estadisticas
         PluginRegistry.shared.register(statisticsPlugin)
 #endif
@@ -32,7 +39,6 @@ struct BookApp: App {
 #if os(iOS)
             TabView {
                 BookListView()
-                    // Las pestañas conservan su estado: al cambiar de almacenamiento se rehace la lista.
                     .id(config.storageType)
                     .tabItem { Label("Libros", systemImage: "books.vertical") }
                 ForEach(pluginItems) { item in
@@ -49,50 +55,14 @@ struct BookApp: App {
                 bookListViewModel = BookListViewModel(storageProvider: newType.makeProvider())
             }
 #else
-            NavigationSplitView {
-#if os(Windows)
-                List(selection: $selection) {
-                    NavigationLink(selection == "libros" ? "▸ Libros" : "  Libros", value: "libros")
-                    ForEach(pluginItems) { item in
-                        NavigationLink(selection == item.id ? "▸ \(item.title)" : "  \(item.title)", value: item.id)
-                    }
-                    NavigationLink(selection == "ajustes" ? "▸ Ajustes" : "  Ajustes", value: "ajustes")
+            BookListView()
+                .id(config.storageType)
+                .environment(config)
+                .environment(dueDates)
+                .environment(bookListViewModel)
+                .onChange(of: config.storageType) { _, newType in
+                    bookListViewModel = BookListViewModel(storageProvider: newType.makeProvider())
                 }
-#else
-                List(selection: $selection) {
-                    NavigationLink(value: "libros") {
-                        Label("Libros", systemImage: "books.vertical")
-                    }
-                    ForEach(pluginItems) { item in
-                        NavigationLink(value: item.id) {
-                            Label(item.title, systemImage: item.systemImage)
-                        }
-                    }
-                    NavigationLink(value: "ajustes") {
-                        Label("Ajustes", systemImage: "gearshape")
-                    }
-                }
-#endif
-            } detail: {
-                switch selection {
-                case "libros":
-                    BookListView()
-                case "ajustes":
-                    SettingsView()
-                default:
-                    if let item = pluginItems.first(where: { $0.id == selection }) {
-                        item.makeView()
-                    } else {
-                        Text("Elige una opción")
-                    }
-                }
-            }
-            .environment(config)
-            .environment(dueDates)
-            .environment(bookListViewModel)
-            .onChange(of: config.storageType) { _, newType in
-                bookListViewModel = BookListViewModel(storageProvider: newType.makeProvider())
-            }
 #endif
         }
     }

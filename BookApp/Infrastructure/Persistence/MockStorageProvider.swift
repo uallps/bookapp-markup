@@ -2,7 +2,7 @@
 final class MockStorageProvider: StorageProvider {
     private var storedBooks: [Book] = [
         Book(title: "Libro de prueba 1"),
-        Book(title: "Libro de prueba 2", isRead: true)
+        Book(title: "Libro de prueba 2", status: .finished)
     ]
 
     func loadBooks() async throws -> [Book] {

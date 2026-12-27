@@ -18,6 +18,7 @@ let package = Package(
     traits: [
         .trait(name: "Prioridades", description: "Característica opcional: prioridad del libro"),
         .trait(name: "Estadisticas", description: "Característica opcional: estadísticas de lectura"),
+        .trait(name: "Notas", description: "Característica opcional: notas y citas por libro"),
     ],
     dependencies: [
         .package(url: "https://github.com/ualacg019/SwiftOpenUI.git", branch: "develop"),

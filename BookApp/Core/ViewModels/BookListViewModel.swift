@@ -44,14 +44,21 @@ final class BookListViewModel {
         }
     }
 
-    func toggleRead(id: UUID) {
+    func cycleStatus(id: UUID) {
         guard let index = books.firstIndex(where: { $0.id == id }) else { return }
-        let nextRead = !books[index].isRead
-        books[index].effectiveStatus = nextRead ? .completed : .pending
+        books[index].status = books[index].status.next
+    }
+
+    func setStatus(_ status: ReadingStatus, for id: UUID) {
+        guard let index = books.firstIndex(where: { $0.id == id }) else { return }
+        books[index].status = status
     }
 
     func addBook(_ book: Book) {
+        let trimmedTitle = book.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedTitle.isEmpty else { return }
         var newBook = book
+        newBook.title = trimmedTitle
         if newBook.shelfRow == nil || newBook.shelfCol == nil {
             let pos = firstFreePosition(in: books)
             newBook.shelfRow = pos.row
@@ -81,8 +88,12 @@ final class BookListViewModel {
 
     /// Sustituye el libro que tiene el mismo id (la usa el detalle al editar).
     func updateBook(_ book: Book) {
+        let trimmedTitle = book.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedTitle.isEmpty else { return }
         guard let index = books.firstIndex(where: { $0.id == book.id }) else { return }
-        books[index] = book
+        var updated = book
+        updated.title = trimmedTitle
+        books[index] = updated
     }
 
     /// Mueve libremente un libro a cualquier celda `(toRow, toCol)` dentro de la cuadrícula fija.

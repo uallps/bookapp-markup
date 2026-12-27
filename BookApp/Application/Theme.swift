@@ -14,6 +14,24 @@ extension Color {
     static let shelfBackground = Color(red: 0.96, green: 0.96, blue: 0.98)
     /// Texto blanco limpio sobre los lomos.
     static let bookInk = Color.white
+    /// Papel marfil cálido para las páginas del libro abierto.
+    static let bookPaper = Color(red: 0.98, green: 0.96, blue: 0.91)
+    /// Tono secundario del papel para tarjetas y bordes de hojas apiladas.
+    static let bookPaperEdge = Color(red: 0.91, green: 0.87, blue: 0.79)
+    /// Líneas tenues de libreta en la página de notas.
+    static let bookPaperRule = Color(red: 0.85, green: 0.81, blue: 0.73)
+    /// Sombra cálida para el pliegue central (gutter) del libro.
+    static let bookGutterShadow = Color(red: 0.22, green: 0.17, blue: 0.12)
+    /// Tinta oscura cálida para texto sobre papel.
+    static let bookInkDark = Color(red: 0.18, green: 0.16, blue: 0.14)
+    /// Cubierta pizarra editorial para el libro de Ajustes.
+    static let settingsCoverRGB: (r: Double, g: Double, b: Double) = (0.24, 0.27, 0.34)
+    static let settingsCoverDarkRGB: (r: Double, g: Double, b: Double) = (0.17, 0.19, 0.25)
+    static let settingsCover = Color(
+        red: settingsCoverRGB.r,
+        green: settingsCoverRGB.g,
+        blue: settingsCoverRGB.b
+    )
 }
 
 /// Estilo del texto secundario de las filas (fecha, prioridad).
@@ -61,6 +79,12 @@ extension BookColor {
     var color: Color {
         let c = rgb
         return Color(red: c.r, green: c.g, blue: c.b)
+    }
+
+    /// Componentes RGB (0...1) oscurecidos para marcos, tapas y relieves del libro.
+    var darkRGB: (r: Double, g: Double, b: Double) {
+        let c = rgb
+        return (c.r * 0.72, c.g * 0.72, c.b * 0.72)
     }
 
     /// Componentes RGB (0...1) compartidos entre el lomo y el Canvas de arrastre.

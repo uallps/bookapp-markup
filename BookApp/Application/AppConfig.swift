@@ -18,6 +18,9 @@ final class AppConfig {
     var showStatistics: Bool {
         didSet { store(showStatistics, forKey: "showStatistics") }
     }
+    var showNotes: Bool {
+        didSet { store(showNotes, forKey: "showNotes") }
+    }
     /// Dónde se guardan los libros. En UserDefaults se guarda su nombre ("JSON", "SwiftData").
     var storageType: StorageType {
         didSet { store(storageType.rawValue, forKey: "storageType") }
@@ -49,10 +52,6 @@ final class AppConfig {
         (shelfBgRed, shelfBgGreen, shelfBgBlue)
     }
 
-    var shelfWoodRGB: (r: Double, g: Double, b: Double) {
-        (shelfWoodRed, shelfWoodGreen, shelfWoodBlue)
-    }
-
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -60,6 +59,7 @@ final class AppConfig {
         showDueDates = defaults.object(forKey: "showDueDates") as? Bool ?? true
         showPriorities = defaults.object(forKey: "showPriorities") as? Bool ?? true
         showStatistics = defaults.object(forKey: "showStatistics") as? Bool ?? true
+        showNotes = defaults.object(forKey: "showNotes") as? Bool ?? true
         storageType = StorageType(rawValue: defaults.string(forKey: "storageType") ?? "") ?? .json
 
         shelfWoodRed = defaults.object(forKey: "shelfWoodRed") as? Double ?? Self.defaultShelfWoodRGB.r

@@ -46,7 +46,8 @@ final class BookListViewModel {
 
     func toggleRead(id: UUID) {
         guard let index = books.firstIndex(where: { $0.id == id }) else { return }
-        books[index].isRead.toggle()
+        let nextRead = !books[index].isRead
+        books[index].effectiveStatus = nextRead ? .completed : .pending
     }
 
     func addBook(_ book: Book) {

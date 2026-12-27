@@ -22,6 +22,19 @@ final class PluginRegistry {
         plugins.compactMap { $0 as? DataPlugin }
     }
 
+    /// Los plugins que aportan vistas a la navegación.
+    private var viewPlugins: [ViewPlugin] {
+        plugins.compactMap { $0 as? ViewPlugin }
+    }
+
+    /// Pantallas principales aportadas por los plugins de vista activos para la configuración actual.
+    @MainActor
+    func navigationItems(for config: AppConfig) -> [PluginNavigationItem] {
+        viewPlugins
+            .filter { $0.isEnabled(in: config) }
+            .flatMap(\.navigationItems)
+    }
+
     /// Avisa a los plugins de datos de que un libro se va a borrar.
     func notifyBookWillBeDeleted(_ book: Book) {
         for plugin in dataPlugins {

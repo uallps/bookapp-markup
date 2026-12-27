@@ -21,6 +21,9 @@ struct SettingsView: View {
 #if Prioridades
                 Toggle("Mostrar prioridades", isOn: $config.showPriorities)
 #endif
+#if Estadisticas
+                Toggle("Mostrar estadísticas", isOn: $config.showStatistics)
+#endif
             }
 
             Section(header: Text("Apariencia de la estantería")) {

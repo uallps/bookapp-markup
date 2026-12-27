@@ -14,6 +14,7 @@ final class BookEntity {
     var totalPages: Int?
     var coverColor: BookColor
     var isRead: Bool
+    var readingStatus: ReadingStatus?
     var priority: Priority?
     var shelfRow: Int?
     var shelfCol: Int?
@@ -27,6 +28,7 @@ final class BookEntity {
         totalPages = book.totalPages
         coverColor = book.coverColor
         isRead = book.isRead
+        readingStatus = book.readingStatus
         priority = book.priority
         shelfRow = book.shelfRow
         shelfCol = book.shelfCol
@@ -40,6 +42,7 @@ final class BookEntity {
         totalPages = book.totalPages
         coverColor = book.coverColor
         isRead = book.isRead
+        readingStatus = book.readingStatus
         priority = book.priority
         shelfRow = book.shelfRow
         shelfCol = book.shelfCol
@@ -55,6 +58,7 @@ final class BookEntity {
             totalPages: totalPages,
             coverColor: coverColor,
             isRead: isRead,
+            readingStatus: readingStatus,
             priority: priority,
             shelfRow: shelfRow,
             shelfCol: shelfCol

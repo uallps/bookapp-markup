@@ -228,7 +228,7 @@ private struct ShelfGridContentView: View {
 }
 
 struct BookListView: View {
-    @State private var viewModel: BookListViewModel
+    @Environment(BookListViewModel.self) private var viewModel
     @State private var showingAddBook = false
     @State private var isReordering = false
 #if os(Windows)
@@ -242,11 +242,6 @@ struct BookListView: View {
     @Environment(AppConfig.self) private var config
 
     private let fixedColumns = BookListViewModel.booksPerShelf
-
-    /// Quien crea la lista decide dónde se guardan los libros.
-    init(storageProvider: StorageProvider = JSONStorageProvider()) {
-        _viewModel = State(wrappedValue: BookListViewModel(storageProvider: storageProvider))
-    }
 
     /// Ancho dinámico de cada celda para rellenar la anchura, manteniendo proporción de lomo de libro (~1 : 2.55).
     private var cellWidth: Double {

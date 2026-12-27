@@ -11,6 +11,7 @@ final class BookDetailDraft {
     var totalPagesText: String
     var coverColor: BookColor
     var isRead: Bool
+    var readingStatus: ReadingStatus
     var hasDueDate: Bool
     var dueDate: Date?
     var showTitleError: Bool = false
@@ -22,6 +23,7 @@ final class BookDetailDraft {
         self.totalPagesText = book.totalPages.map(String.init) ?? ""
         self.coverColor = book.coverColor
         self.isRead = book.isRead
+        self.readingStatus = book.effectiveStatus
         self.hasDueDate = (dueDate != nil)
         self.dueDate = dueDate
     }
@@ -76,9 +78,25 @@ struct BookDetailView: View {
                     Text(color.rawValue).tag(color)
                 }
             }
+            Picker("Estado", selection: Binding(
+                get: { draft.readingStatus },
+                set: { newStatus in
+                    draft.readingStatus = newStatus
+                    draft.isRead = (newStatus == .completed)
+                    uiRevision &+= 1
+                }
+            )) {
+                ForEach(ReadingStatus.allCases) { status in
+                    Text(status.rawValue).tag(status)
+                }
+            }
             Toggle("Leído", isOn: Binding(
                 get: { draft.isRead },
-                set: { draft.isRead = $0 }
+                set: { newValue in
+                    draft.isRead = newValue
+                    draft.readingStatus = newValue ? .completed : .pending
+                    uiRevision &+= 1
+                }
             ))
             Toggle("Fecha de vencimiento", isOn: Binding(
                 get: { draft.hasDueDate },
@@ -119,7 +137,7 @@ struct BookDetailView: View {
                     updated.author = trimmedAuthor.isEmpty ? nil : trimmedAuthor
                     updated.totalPages = pages
                     updated.coverColor = draft.coverColor
-                    updated.isRead = draft.isRead
+                    updated.effectiveStatus = draft.readingStatus
                     book = updated
                     dueDate = draft.hasDueDate ? (draft.dueDate ?? Date()) : nil
                     onDone?()
@@ -137,11 +155,23 @@ struct BookDetailView: View {
                     Text(color.rawValue).tag(color)
                 }
             }
-            Toggle("Leído", isOn: $book.isRead)
+            Picker("Estado", selection: $book.effectiveStatus) {
+                ForEach(ReadingStatus.allCases) { status in
+                    Text(status.rawValue).tag(status)
+                }
+            }
+            Toggle("Leído", isOn: isReadBinding)
             DueDateDetailView(dueDate: $dueDate)
         }
         .navigationTitle(book.title)
 #endif
+    }
+
+    private var isReadBinding: Binding<Bool> {
+        Binding(
+            get: { book.isRead },
+            set: { book.effectiveStatus = $0 ? .completed : .pending }
+        )
     }
 
     private var authorBinding: Binding<String> {

@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Compilar los productos del proyecto de Xcode
         run: |
-          for scheme in "BookApp" "BookApp Prioridades"; do
+          for scheme in "BookApp" "BookApp Prioridades" "BookApp Estadisticas"; do
             xcodebuild -project BookApp.xcodeproj -scheme "$scheme" -destination 'platform=macOS' build CODE_SIGNING_ALLOWED=NO
           done
 
@@ -28,6 +28,8 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libgtk-4-dev libfontconfig-dev xvfb xdotool imagemagick fonts-dejavu
       - name: Compilar
         run: swift build --product BookApp
+      - name: Compilar (trait Estadisticas)
+        run: swift build --traits Estadisticas --product BookApp
       - name: Arrancar y probar la interfaz (producto base)
         run: bash .github/scripts/linux-ui.sh
       - name: Arrancar y probar la interfaz (trait Prioridades)
@@ -57,6 +59,8 @@ jobs:
           restore-keys: windows-build-
       - name: Compilar
         run: swift build --product BookApp
+      - name: Compilar (trait Estadisticas)
+        run: swift build --traits Estadisticas --product BookApp
       - name: Arrancar y probar la interfaz
         run: ./.github/scripts/windows-ui.ps1
       - uses: actions/upload-artifact@v4

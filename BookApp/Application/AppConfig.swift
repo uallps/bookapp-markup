@@ -15,6 +15,9 @@ final class AppConfig {
     var showPriorities: Bool {
         didSet { store(showPriorities, forKey: "showPriorities") }
     }
+    var showStatistics: Bool {
+        didSet { store(showStatistics, forKey: "showStatistics") }
+    }
     /// Dónde se guardan los libros. En UserDefaults se guarda su nombre ("JSON", "SwiftData").
     var storageType: StorageType {
         didSet { store(storageType.rawValue, forKey: "storageType") }
@@ -56,6 +59,7 @@ final class AppConfig {
         self.defaults = defaults
         showDueDates = defaults.object(forKey: "showDueDates") as? Bool ?? true
         showPriorities = defaults.object(forKey: "showPriorities") as? Bool ?? true
+        showStatistics = defaults.object(forKey: "showStatistics") as? Bool ?? true
         storageType = StorageType(rawValue: defaults.string(forKey: "storageType") ?? "") ?? .json
 
         shelfWoodRed = defaults.object(forKey: "shelfWoodRed") as? Double ?? Self.defaultShelfWoodRGB.r

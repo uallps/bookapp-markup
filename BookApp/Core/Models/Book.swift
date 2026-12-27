@@ -1,5 +1,14 @@
 import Foundation
 
+/// Estado de lectura de un libro.
+enum ReadingStatus: String, CaseIterable, Codable, Identifiable {
+    case pending = "Pendiente"
+    case reading = "Leyendo"
+    case completed = "Terminado"
+
+    var id: String { rawValue }
+}
+
 /// Color identificativo del libro (sustituye a una portada obligatoria).
 enum BookColor: String, CaseIterable, Codable, Identifiable {
     case blue = "Azul"
@@ -20,7 +29,20 @@ struct Book: Identifiable, Codable {
     var totalPages: Int?
     var coverColor: BookColor = .blue
     var isRead: Bool = false
+    var readingStatus: ReadingStatus?
     var priority: Priority?
+
+    /// Estado efectivo de lectura, manteniendo compatibilidad con libros guardados solo con `isRead`.
+    var effectiveStatus: ReadingStatus {
+        get {
+            if let readingStatus { return readingStatus }
+            return isRead ? .completed : .pending
+        }
+        set {
+            readingStatus = newValue
+            isRead = (newValue == .completed)
+        }
+    }
     /// Posición libre en la cuadrícula 2D de la estantería (balda y columna).
     var shelfRow: Int?
     var shelfCol: Int?

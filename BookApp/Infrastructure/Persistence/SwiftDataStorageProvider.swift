@@ -11,10 +11,8 @@ final class BookEntity {
     @Attribute(.unique) var id: UUID
     var title: String
     var author: String?
-    var totalPages: Int?
     var coverColor: BookColor
     var status: ReadingStatus
-    var priority: Priority?
     var shelfRow: Int?
     var shelfCol: Int?
     /// SwiftData no guarda el orden de la lista: lo guardamos nosotros.
@@ -24,10 +22,8 @@ final class BookEntity {
         id = book.id
         title = book.title
         author = book.author
-        totalPages = book.totalPages
         coverColor = book.coverColor
         status = book.status
-        priority = book.priority
         shelfRow = book.shelfRow
         shelfCol = book.shelfCol
         self.position = position
@@ -37,10 +33,8 @@ final class BookEntity {
     func update(from book: Book, position: Int) {
         title = book.title
         author = book.author
-        totalPages = book.totalPages
         coverColor = book.coverColor
         status = book.status
-        priority = book.priority
         shelfRow = book.shelfRow
         shelfCol = book.shelfCol
         self.position = position
@@ -52,10 +46,8 @@ final class BookEntity {
             id: id,
             title: title,
             author: author,
-            totalPages: totalPages,
             coverColor: coverColor,
             status: status,
-            priority: priority,
             shelfRow: shelfRow,
             shelfCol: shelfCol
         )

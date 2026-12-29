@@ -8,7 +8,9 @@ import SwiftUI
 /// - `ViewPlugin`: aporta `BookNotesPageView` como página derecha del libro abierto.
 @Observable
 final class NotesPlugin: DataPlugin, ViewPlugin {
+    let id = "f2-notas"
     let name = "Notas y citas"
+    let summary = "Habilita el cuaderno de notas y citas en la página derecha de cada libro."
 
     private(set) var notes: [BookNote] = [] {
         didSet {
@@ -95,22 +97,28 @@ final class NotesPlugin: DataPlugin, ViewPlugin {
 
     // MARK: - ViewPlugin
 
-    func bookDetailPageView(
+    func bookDetailPages(
         for book: Book,
         accentColor: Color,
-        pageSize: (width: Double, height: Double)?,
-        isEnabled: Bool
-    ) -> AnyView? {
-        guard isEnabled else { return nil }
-        return AnyView(
-            BookNotesPageView(
-                bookID: book.id,
-                bookTitle: book.title,
-                accentColor: accentColor,
-                pageSize: pageSize,
-                plugin: self
+        pageSize: (width: Double, height: Double)?
+    ) -> [PluginDetailPage] {
+        [
+            PluginDetailPage(
+                id: id,
+                title: "Notas",
+                makeView: {
+                    AnyView(
+                        BookNotesPageView(
+                            bookID: book.id,
+                            bookTitle: book.title,
+                            accentColor: accentColor,
+                            pageSize: pageSize,
+                            plugin: self
+                        )
+                    )
+                }
             )
-        )
+        ]
     }
 
     private func save() {

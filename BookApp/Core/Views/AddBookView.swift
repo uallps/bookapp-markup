@@ -7,7 +7,6 @@ import SwiftUI
 final class AddBookDraft {
     var title: String = ""
     var author: String = ""
-    var totalPagesText: String = ""
     var coverColor: BookColor = .blue
     var status: ReadingStatus = .pending
     var showTitleError: Bool = false
@@ -25,7 +24,6 @@ struct AddBookView: View {
 #else
     @State private var title: String = ""
     @State private var author: String = ""
-    @State private var totalPagesText: String = ""
     @State private var coverColor: BookColor = .blue
     @State private var status: ReadingStatus = .pending
 #endif
@@ -70,14 +68,6 @@ struct AddBookView: View {
 #endif
     }
 
-    private var currentTotalPagesText: String {
-#if os(Windows)
-        draft.totalPagesText
-#else
-        totalPagesText
-#endif
-    }
-
     private var currentCoverColor: BookColor {
 #if os(Windows)
         draft.coverColor
@@ -100,10 +90,6 @@ struct AddBookView: View {
 
     private var trimmedAuthor: String {
         currentAuthor.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private var parsedPages: Int? {
-        Int(currentTotalPagesText.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     var body: some View {
@@ -190,10 +176,6 @@ struct AddBookView: View {
                             get: { draft.author },
                             set: { draft.author = $0 }
                         ))
-                        TextField("Total de páginas (opcional)", text: Binding(
-                            get: { draft.totalPagesText },
-                            set: { draft.totalPagesText = $0 }
-                        ))
                         Picker("Color", selection: Binding(
                             get: { draft.coverColor },
                             set: { newValue in
@@ -222,7 +204,7 @@ struct AddBookView: View {
                                     draft.status = item
                                     uiRevision &+= 1
                                 }
-                                .buttonStyle(isSelected ? .borderedProminent : .bordered)
+                                .selectableButtonStyle(isSelected)
                             }
                         }
                     }
@@ -246,7 +228,6 @@ struct AddBookView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         TextField("Título del libro", text: $title)
                         TextField("Autor (opcional)", text: $author)
-                        TextField("Total de páginas (opcional)", text: $totalPagesText)
                         Picker("Color", selection: $coverColor) {
                             ForEach(BookColor.allCases) { color in
                                 Text(color.rawValue).tag(color)
@@ -264,7 +245,7 @@ struct AddBookView: View {
                                 Button(statusButtonLabel(for: item)) {
                                     status = item
                                 }
-                                .buttonStyle(isSelected ? .borderedProminent : .bordered)
+                                .selectableButtonStyle(isSelected)
                             }
                         }
                     }
@@ -349,15 +330,6 @@ struct AddBookView: View {
                                     .padding(.vertical, 3)
                                     .background(accent.opacity(0.12))
                                     .cornerRadius(6)
-
-                                if let pages = parsedPages, pages > 0 {
-                                    Text("\(pages) págs.")
-                                        .bookCaption(color: accent)
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 3)
-                                        .background(accent.opacity(0.12))
-                                        .cornerRadius(6)
-                                }
                             }
                         }
                         Spacer(minLength: 0)
@@ -410,7 +382,6 @@ struct AddBookView: View {
             Section(header: Text("Datos del libro")) {
                 TextField("Título", text: $title)
                 TextField("Autor (opcional)", text: $author)
-                TextField("Total de páginas (opcional)", text: $totalPagesText)
             }
 
             Section(header: Text("Identificación")) {
@@ -442,7 +413,6 @@ struct AddBookView: View {
         let book = Book(
             title: titleToSave,
             author: trimmedAuthor.isEmpty ? nil : trimmedAuthor,
-            totalPages: parsedPages,
             coverColor: draft.coverColor,
             status: draft.status
         )
@@ -452,7 +422,6 @@ struct AddBookView: View {
         let book = Book(
             title: trimmedTitle,
             author: trimmedAuthor.isEmpty ? nil : trimmedAuthor,
-            totalPages: parsedPages,
             coverColor: coverColor,
             status: status
         )

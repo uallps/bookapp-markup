@@ -8,32 +8,26 @@ final class BookDetailDraft {
     let bookID: UUID
     var title: String
     var author: String
-    var totalPagesText: String
     var coverColor: BookColor
     var status: ReadingStatus
-    var hasDueDate: Bool
-    var dueDate: Date?
     var showTitleError: Bool = false
 
-    init(book: Book, dueDate: Date?) {
+    init(book: Book) {
         self.bookID = book.id
         self.title = book.title
         self.author = book.author ?? ""
-        self.totalPagesText = book.totalPages.map(String.init) ?? ""
         self.coverColor = book.coverColor
         self.status = book.status
-        self.hasDueDate = (dueDate != nil)
-        self.dueDate = dueDate
     }
 }
 #endif
 
 /// Detalle de un libro presentado como libro abierto a doble página tras una animación 3D de apertura:
-/// - Página izquierda: ficha, selector visual de estado (`Pendiente`, `Leyendo`, `Terminado`) y edición.
-/// - Página derecha: vista aportada por un `ViewPlugin` activo o `BookSummaryPageView` por defecto.
+/// - Página izquierda: ficha, selector visual de estado (`Pendiente`, `Leyendo`, `Terminado`), edición
+///   y secciones opcionales inyectadas por `ViewPlugin`.
+/// - Página derecha: páginas/pestañas aportadas por `ViewPlugin` activos o `BookSummaryPageView` por defecto.
 struct BookDetailView: View {
     @Binding var book: Book
-    @Binding var dueDate: Date?
     var popupWidth: Double? = nil
     var popupHeight: Double? = nil
     var onDelete: (() -> Void)? = nil
@@ -53,18 +47,16 @@ struct BookDetailView: View {
 
     @State private var title: String
     @State private var author: String
-    @State private var totalPagesText: String
     @State private var coverColor: BookColor
     @State private var status: ReadingStatus
-    @State private var draftDueDate: Date?
 #endif
 
     @State private var hasOpened = false
+    @State private var selectedPluginPageID: String? = nil
 
 #if os(Windows)
     init(
         book: Binding<Book>,
-        dueDate: Binding<Date?>,
         draft: BookDetailDraft? = nil,
         popupWidth: Double? = nil,
         popupHeight: Double? = nil,
@@ -72,24 +64,21 @@ struct BookDetailView: View {
         onDone: (() -> Void)? = nil
     ) {
         _book = book
-        _dueDate = dueDate
         self.popupWidth = popupWidth
         self.popupHeight = popupHeight
         self.onDelete = onDelete
         self.onDone = onDone
-        self.draft = draft ?? BookDetailDraft(book: book.wrappedValue, dueDate: dueDate.wrappedValue)
+        self.draft = draft ?? BookDetailDraft(book: book.wrappedValue)
     }
 #else
     init(
         book: Binding<Book>,
-        dueDate: Binding<Date?>,
         popupWidth: Double? = nil,
         popupHeight: Double? = nil,
         onDelete: (() -> Void)? = nil,
         onDone: (() -> Void)? = nil
     ) {
         _book = book
-        _dueDate = dueDate
         self.popupWidth = popupWidth
         self.popupHeight = popupHeight
         self.onDelete = onDelete
@@ -97,10 +86,8 @@ struct BookDetailView: View {
         let current = book.wrappedValue
         _title = State(wrappedValue: current.title)
         _author = State(wrappedValue: current.author ?? "")
-        _totalPagesText = State(wrappedValue: current.totalPages.map(String.init) ?? "")
         _coverColor = State(wrappedValue: current.coverColor)
         _status = State(wrappedValue: current.status)
-        _draftDueDate = State(wrappedValue: dueDate.wrappedValue)
     }
 #endif
 
@@ -140,27 +127,6 @@ struct BookDetailView: View {
 #endif
     }
 
-    private var currentPagesInt: Int? {
-#if os(Windows)
-        Int(draft.totalPagesText.trimmingCharacters(in: .whitespacesAndNewlines))
-#else
-        Int(totalPagesText.trimmingCharacters(in: .whitespacesAndNewlines))
-#endif
-    }
-
-    private var estimatedReadingTimeText: String? {
-        guard let pages = currentPagesInt, pages > 0 else { return nil }
-        let totalMinutes = max(10, Int((Double(pages) / 45.0 * 60.0).rounded()))
-        let hours = totalMinutes / 60
-        let mins = totalMinutes % 60
-        if hours > 0 && mins > 0 {
-            return "~\(hours)h \(mins)m"
-        } else if hours > 0 {
-            return "~\(hours)h"
-        }
-        return "~\(mins) min"
-    }
-
     var body: some View {
         Group {
             if !hasOpened {
@@ -195,7 +161,7 @@ struct BookDetailView: View {
         let pageW = max(240.0, ((totalW - 16.0 - 10.0) / 2.0).rounded(.down))
 
         return HStack(alignment: .top, spacing: 0) {
-            // Página izquierda: ficha, selector de estado y formulario
+            // Página izquierda: ficha, selector de estado, formulario y secciones inline de plugins
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     leftPageHeader(
@@ -211,6 +177,8 @@ struct BookDetailView: View {
                         .frame(height: 1)
 
                     fieldsSection
+
+                    inlinePluginSections(accent: accent)
 
                     Spacer(minLength: 8)
 
@@ -245,7 +213,7 @@ struct BookDetailView: View {
             // Pliegue central del lomo (gutter)
             bookGutter(accent: accent)
 
-            // Página derecha: aportada por ViewPlugin (p. ej. Notas) o ficha resumen Ex Libris
+            // Página derecha: aportada por ViewPlugin (una o varias pestañas) o ficha resumen Ex Libris
 #if os(iOS)
             rightBookPage(
                 displayTitle: displayTitle,
@@ -272,29 +240,80 @@ struct BookDetailView: View {
     }
 
     @ViewBuilder
+    private func inlinePluginSections(accent: Color) -> some View {
+        let sections = PluginRegistry.shared.bookDetailInlineSections(
+            for: book,
+            accentColor: accent,
+            config: config
+        )
+        if !sections.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(sections) { section in
+                    section.makeView()
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
     private func rightBookPage(
         displayTitle: String,
         displayAuthor: String,
         accent: Color,
         pageSize: (width: Double, height: Double)?
     ) -> some View {
-        if let pluginPage = PluginRegistry.shared.bookDetailPageView(
+        let pluginPages = PluginRegistry.shared.bookDetailPages(
             for: book,
             accentColor: accent,
             pageSize: pageSize,
-            isEnabled: config.showNotes
-        ) {
-            pluginPage
-        } else {
+            config: config
+        )
+
+        if pluginPages.isEmpty {
             BookSummaryPageView(
                 title: displayTitle,
                 author: displayAuthor,
                 status: currentStatus,
-                totalPages: currentPagesInt,
-                estimatedReadingTime: estimatedReadingTimeText,
                 accentColor: accent,
                 pageSize: pageSize
             )
+        } else if pluginPages.count == 1 {
+            pluginPages[0].makeView()
+        } else {
+            let tabBarHeight: Double = 42.0
+            let contentSize: (width: Double, height: Double)? = pageSize.map {
+                (width: $0.width, height: max(200.0, $0.height - tabBarHeight))
+            }
+            let adjustedPages = PluginRegistry.shared.bookDetailPages(
+                for: book,
+                accentColor: accent,
+                pageSize: contentSize,
+                config: config
+            )
+            let activePage = adjustedPages.first(where: { $0.id == selectedPluginPageID }) ?? adjustedPages[0]
+
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 6) {
+                    ForEach(adjustedPages) { page in
+                        let isSelected = page.id == activePage.id
+                        Button(page.title) {
+                            selectedPluginPageID = page.id
+                        }
+                        .selectableButtonStyle(isSelected)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Color.bookPaperEdge.opacity(0.6))
+
+                activePage.makeView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+#if !os(iOS)
+            .shelfFrame(width: pageSize?.width ?? 360.0, height: pageSize?.height ?? 504.0)
+#endif
+            .background(Color.bookPaper)
         }
     }
 
@@ -314,31 +333,7 @@ struct BookDetailView: View {
                 }
                 Spacer()
             }
-
-            HStack(spacing: 8) {
-                if let pages = currentPagesInt, pages > 0 {
-                    infoPill("\(pages) págs.", accent: accent)
-                }
-                if let timeText = estimatedReadingTimeText {
-                    infoPill(timeText, accent: accent)
-                }
-#if Prioridades
-                if let priority = book.priority {
-                    infoPill("Prioridad: \(priority.rawValue)", accent: priority.color)
-                }
-#endif
-                Spacer()
-            }
         }
-    }
-
-    private func infoPill(_ text: String, accent: Color) -> some View {
-        Text(text)
-            .bookCaption(color: accent)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(accent.opacity(0.12))
-            .cornerRadius(6)
     }
 
     private func statusSelector(accent: Color) -> some View {
@@ -357,7 +352,7 @@ struct BookDetailView: View {
                         status = item
 #endif
                     }
-                    .buttonStyle(isSelected ? .borderedProminent : .bordered)
+                    .selectableButtonStyle(isSelected)
                 }
             }
         }
@@ -392,10 +387,6 @@ struct BookDetailView: View {
                 get: { draft.author },
                 set: { draft.author = $0 }
             ))
-            TextField("Total de páginas (opcional)", text: Binding(
-                get: { draft.totalPagesText },
-                set: { draft.totalPagesText = $0 }
-            ))
             Picker("Color", selection: Binding(
                 get: { draft.coverColor },
                 set: { newValue in
@@ -407,20 +398,6 @@ struct BookDetailView: View {
                     Text(color.rawValue).tag(color)
                 }
             }
-            Toggle("Fecha de vencimiento", isOn: Binding(
-                get: { draft.hasDueDate },
-                set: { newValue in
-                    draft.hasDueDate = newValue
-                    draft.dueDate = newValue ? (draft.dueDate ?? Date()) : nil
-                    uiRevision &+= 1
-                }
-            ))
-            if draft.hasDueDate {
-                DatePicker("Vence", selection: Binding(
-                    get: { draft.dueDate ?? Date() },
-                    set: { draft.dueDate = $0 }
-                ))
-            }
             if draft.showTitleError {
                 Text("Introduce un título para guardar.")
                     .bookCaption(color: .red)
@@ -430,13 +407,11 @@ struct BookDetailView: View {
         VStack(alignment: .leading, spacing: 8) {
             TextField("Título del libro", text: $title)
             TextField("Autor (opcional)", text: $author)
-            TextField("Total de páginas (opcional)", text: $totalPagesText)
             Picker("Color", selection: $coverColor) {
                 ForEach(BookColor.allCases) { color in
                     Text(color.rawValue).tag(color)
                 }
             }
-            DueDateDetailView(dueDate: $draftDueDate)
         }
 #endif
     }
@@ -463,28 +438,21 @@ struct BookDetailView: View {
         }
         draft.showTitleError = false
         let trimmedAuthor = draft.author.trimmingCharacters(in: .whitespacesAndNewlines)
-        let pages = Int(draft.totalPagesText.trimmingCharacters(in: .whitespacesAndNewlines))
         var updated = book
         updated.title = titleToSave
         updated.author = trimmedAuthor.isEmpty ? nil : trimmedAuthor
-        updated.totalPages = pages
         updated.coverColor = draft.coverColor
         updated.status = draft.status
         book = updated
-        dueDate = draft.hasDueDate ? (draft.dueDate ?? Date()) : nil
         onDone?()
 #else
         var updated = book
         updated.title = trimmedTitle
         let trimmedAuthor = author.trimmingCharacters(in: .whitespacesAndNewlines)
         updated.author = trimmedAuthor.isEmpty ? nil : trimmedAuthor
-        let trimmedPages = totalPagesText.trimmingCharacters(in: .whitespacesAndNewlines)
-        updated.totalPages = trimmedPages.isEmpty ? nil : Int(trimmedPages)
         updated.coverColor = coverColor
         updated.status = status
-
         book = updated
-        dueDate = draftDueDate
 
         if let onDone {
             onDone()

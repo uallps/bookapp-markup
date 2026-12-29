@@ -60,6 +60,17 @@ extension View {
         self.frame(width: width, height: height)
 #endif
     }
+
+    /// Alterna entre `.borderedProminent` y `.bordered` evitando el operador ternario,
+    /// ya que en SwiftUI de Apple son tipos concretos distintos.
+    @ViewBuilder
+    func selectableButtonStyle(_ isSelected: Bool) -> some View {
+        if isSelected {
+            self.buttonStyle(.borderedProminent)
+        } else {
+            self.buttonStyle(.bordered)
+        }
+    }
 }
 
 extension AppConfig {

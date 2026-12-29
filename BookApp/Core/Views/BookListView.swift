@@ -384,7 +384,7 @@ struct BookListView: View {
                 Button(isReordering ? "✓ Listo" : "⇄ Ordenar") {
                     isReordering.toggle()
                 }
-                .buttonStyle(isReordering ? .borderedProminent : .bordered)
+                .selectableButtonStyle(isReordering)
 
                 Button("+ Nuevo") {
 #if os(iOS)

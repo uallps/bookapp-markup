@@ -299,7 +299,7 @@ struct BookDetailView: View {
                         Button(page.title) {
                             selectedPluginPageID = page.id
                         }
-                        .buttonStyle(isSelected ? .borderedProminent : .bordered)
+                        .selectableButtonStyle(isSelected)
                     }
                     Spacer(minLength: 0)
                 }
@@ -352,7 +352,7 @@ struct BookDetailView: View {
                         status = item
 #endif
                     }
-                    .buttonStyle(isSelected ? .borderedProminent : .bordered)
+                    .selectableButtonStyle(isSelected)
                 }
             }
         }

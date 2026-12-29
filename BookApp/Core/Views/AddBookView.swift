@@ -204,7 +204,7 @@ struct AddBookView: View {
                                     draft.status = item
                                     uiRevision &+= 1
                                 }
-                                .buttonStyle(isSelected ? .borderedProminent : .bordered)
+                                .selectableButtonStyle(isSelected)
                             }
                         }
                     }
@@ -245,7 +245,7 @@ struct AddBookView: View {
                                 Button(statusButtonLabel(for: item)) {
                                     status = item
                                 }
-                                .buttonStyle(isSelected ? .borderedProminent : .bordered)
+                                .selectableButtonStyle(isSelected)
                             }
                         }
                     }

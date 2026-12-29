@@ -370,6 +370,7 @@ struct BookListView: View {
 #endif
     }
 
+#if !os(iOS)
     // MARK: - Cabecera orgánica de la biblioteca
 
     private var shelfHeader: some View {
@@ -477,7 +478,6 @@ struct BookListView: View {
         .padding(.bottom, 8)
     }
 
-#if !os(iOS)
     private var popupWidth: Double {
         let maxAllowed = max(520.0, containerWidth - 32.0)
         return min(860.0, min(maxAllowed, max(640.0, (containerWidth * 0.86).rounded())))

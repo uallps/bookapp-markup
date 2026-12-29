@@ -270,6 +270,7 @@ struct BookDetailView: View {
                     Button(statusButtonLabel(for: item)) {
                         status = item
                     }
+                    .font(.caption)
                     .selectableButtonStyle(isSelected)
                 }
             }

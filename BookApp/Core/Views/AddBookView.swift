@@ -117,12 +117,13 @@ struct AddBookView: View {
                         Text("Estado inicial")
                             .bookCaption(color: Color.bookInkDark.opacity(0.75))
 
-                        HStack(spacing: 6) {
+                        HStack(spacing: 4) {
                             ForEach(ReadingStatus.allCases) { item in
                                 let isSelected = status == item
                                 Button(statusButtonLabel(for: item)) {
                                     status = item
                                 }
+                                .font(.caption)
                                 .selectableButtonStyle(isSelected)
                             }
                         }

@@ -20,6 +20,7 @@ private enum ActivePopup: Equatable {
     case book(UUID)
     case addBook
     case settings
+    case plugin(String)
 }
 
 /// Contenido interior de la estantería, aislado dentro del `ScrollView` para que
@@ -208,7 +209,7 @@ private struct ShelfGridContentView: View {
 }
 
 struct BookListView: View {
-    @State private var viewModel: BookListViewModel
+    @Environment(BookListViewModel.self) private var viewModel
     @State private var isReordering = false
 #if os(iOS)
     @State private var showingAddBook = false
@@ -229,11 +230,6 @@ struct BookListView: View {
     @Environment(DueDatePlugin.self) private var dueDates
 
     private let fixedColumns = BookListViewModel.booksPerShelf
-
-    /// Quien crea la lista decide dónde se guardan los libros.
-    init(storageProvider: StorageProvider = JSONStorageProvider()) {
-        _viewModel = State(wrappedValue: BookListViewModel(storageProvider: storageProvider))
-    }
 
     /// Ancho dinámico de cada celda para rellenar la anchura, manteniendo proporción de lomo de libro (~1 : 2.55).
     private var cellWidth: Double {
@@ -374,6 +370,7 @@ struct BookListView: View {
 #endif
     }
 
+#if !os(iOS)
     // MARK: - Cabecera orgánica de la biblioteca
 
     private var shelfHeader: some View {
@@ -420,12 +417,30 @@ struct BookListView: View {
                 .buttonStyle(.borderedProminent)
 
 #if os(Windows)
+                ForEach(PluginRegistry.shared.navigationItems(for: config)) { item in
+                    Button(item.title) {
+                        isReordering = false
+                        activePopup = .plugin(item.id)
+                    }
+                    .buttonStyle(.bordered)
+                }
+
                 Button("⚙") {
                     isReordering = false
                     activePopup = .settings
                 }
                 .buttonStyle(.bordered)
 #else
+                ForEach(PluginRegistry.shared.navigationItems(for: config)) { item in
+                    Button {
+                        isReordering = false
+                        activePopup = .plugin(item.id)
+                    } label: {
+                        Label(item.title, systemImage: item.systemImage)
+                    }
+                    .buttonStyle(.bordered)
+                }
+
                 Button {
                     isReordering = false
                     activePopup = .settings
@@ -463,7 +478,6 @@ struct BookListView: View {
         .padding(.bottom, 8)
     }
 
-#if !os(iOS)
     private var popupWidth: Double {
         let maxAllowed = max(520.0, containerWidth - 32.0)
         return min(860.0, min(maxAllowed, max(640.0, (containerWidth * 0.86).rounded())))
@@ -569,7 +583,40 @@ struct BookListView: View {
                 popupWidth: width,
                 popupHeight: height
             )
+
+        case .plugin(let pluginID):
+            if let item = PluginRegistry.shared.navigationItems(for: config).first(where: { $0.id == pluginID }) {
+                pluginPopupCard(item: item, width: width, height: height)
+            }
         }
+    }
+
+    @ViewBuilder
+    private func pluginPopupCard(item: PluginNavigationItem, width: Double, height: Double) -> some View {
+        let cardWidth = min(560.0, max(320.0, width - 48.0))
+        let cardHeight = min(460.0, max(260.0, height - 48.0))
+
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text(item.title)
+                    .font(.headline)
+                    .foregroundColor(Color.bookInkDark)
+                Spacer()
+                Button("Cerrar") {
+                    closePopup()
+                }
+                .buttonStyle(.bordered)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(Color.bookPaper)
+
+            item.makeView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .shelfFrame(width: cardWidth, height: cardHeight)
+        .background(Color.bookPaper)
+        .cornerRadius(12)
     }
 
     private func closePopup() {

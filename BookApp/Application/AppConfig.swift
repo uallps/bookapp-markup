@@ -15,6 +15,9 @@ final class AppConfig {
     var showPriorities: Bool {
         didSet { store(showPriorities, forKey: "showPriorities") }
     }
+    var showStatistics: Bool {
+        didSet { store(showStatistics, forKey: "showStatistics") }
+    }
     var showNotes: Bool {
         didSet { store(showNotes, forKey: "showNotes") }
     }
@@ -55,6 +58,7 @@ final class AppConfig {
         self.defaults = defaults
         showDueDates = defaults.object(forKey: "showDueDates") as? Bool ?? true
         showPriorities = defaults.object(forKey: "showPriorities") as? Bool ?? true
+        showStatistics = defaults.object(forKey: "showStatistics") as? Bool ?? true
         showNotes = defaults.object(forKey: "showNotes") as? Bool ?? true
         storageType = StorageType(rawValue: defaults.string(forKey: "storageType") ?? "") ?? .json
 

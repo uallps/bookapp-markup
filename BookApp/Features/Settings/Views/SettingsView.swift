@@ -94,6 +94,9 @@ struct SettingsView: View {
 #if Prioridades
                 Toggle("Mostrar prioridades", isOn: $config.showPriorities)
 #endif
+#if Estadisticas
+                Toggle("Mostrar estadísticas", isOn: $config.showStatistics)
+#endif
 #if Notas
                 Toggle("Mostrar notas y citas", isOn: $config.showNotes)
 #endif
@@ -167,6 +170,13 @@ struct SettingsView: View {
                             title: "Mostrar prioridades",
                             subtitle: "Añade la etiqueta de prioridad en los lomos y en la ficha del libro.",
                             isOn: $config.showPriorities
+                        )
+#endif
+#if Estadisticas
+                        preferenceCard(
+                            title: "Mostrar estadísticas",
+                            subtitle: "Muestra el resumen de libros totales y por estado de lectura.",
+                            isOn: $config.showStatistics
                         )
 #endif
 #if Notas

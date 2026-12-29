@@ -28,6 +28,14 @@ final class PluginRegistry {
         plugins.compactMap { $0 as? ViewPlugin }
     }
 
+    /// Pantallas principales aportadas por los plugins de vista activos para la configuración actual.
+    @MainActor
+    func navigationItems(for config: AppConfig) -> [PluginNavigationItem] {
+        viewPlugins
+            .filter { $0.isEnabled(in: config) }
+            .flatMap(\.navigationItems)
+    }
+
     /// Devuelve la primera vista aportada por los plugins para el detalle de un libro.
     func bookDetailPageView(
         for book: Book,

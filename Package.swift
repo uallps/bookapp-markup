@@ -17,6 +17,7 @@ let package = Package(
     // En Xcode, el mismo papel lo cumple el target «BookApp Prioridades».
     traits: [
         .trait(name: "Prioridades", description: "Característica opcional: prioridad del libro"),
+        .trait(name: "Estadisticas", description: "Característica opcional: estadísticas de lectura"),
         .trait(name: "Notas", description: "Característica opcional: notas y citas por libro"),
     ],
     dependencies: [

@@ -112,17 +112,11 @@ private struct ShelfGridContentView: View {
 
     @ViewBuilder
     private var shelfPlank: some View {
-#if os(Windows)
-        Rectangle()
-            .fill(config.shelfWoodColor)
-            .shelfFrame(width: rowWidth, height: woodHeight)
-#else
         Rectangle()
             .fill(config.shelfWoodColor)
             .shelfFrame(width: rowWidth, height: woodHeight)
             .cornerRadius(5)
             .shadow(radius: 3, y: 2)
-#endif
     }
 
     @ViewBuilder
@@ -152,22 +146,6 @@ private struct ShelfGridContentView: View {
                 }
             }
             .buttonStyle(.plain)
-            .shelfFrame(width: cellWidth, height: cellHeight)
-#elseif os(Windows)
-            BookRowView(
-                book: book,
-                cellWidth: cellWidth,
-                cellHeight: cellHeight,
-                pluginBadges: badges
-            )
-            .onTapGesture(count: 2) {
-                onSelectBook?(book.id)
-            }
-            .contextMenu {
-                Button("Eliminar libro") {
-                    viewModel.removeBook(id: book.id)
-                }
-            }
             .shelfFrame(width: cellWidth, height: cellHeight)
 #else
             BookRowView(
@@ -205,15 +183,8 @@ struct BookListView: View {
 #else
     @State private var activePopup: ActivePopup? = nil
 #endif
-#if os(Windows)
-    @State private var editingDraft: BookDetailDraft?
-    @State private var addingDraft: AddBookDraft?
-    @State private var containerWidth: Double = 760
-    @State private var containerHeight: Double = 560
-#else
     @State private var containerWidth: Double = 650
     @State private var containerHeight: Double = 560
-#endif
     /// La configuración la crea la app y llega por el entorno: es la misma que edita Ajustes.
     @Environment(AppConfig.self) private var config
 
@@ -330,17 +301,9 @@ struct BookListView: View {
                             woodHeight: currentWoodHeight,
                             rowWidth: currentRowWidth,
                             onSelectBook: { id in
-#if os(Windows)
-                                if let book = viewModel.book(id: id) {
-                                    editingDraft = BookDetailDraft(book: book)
-                                }
-#endif
                                 activePopup = .book(id)
                             }
                         )
-#if os(Windows)
-                        .background(config.shelfBackgroundColor)
-#endif
                     }
                     .frame(minWidth: 0, maxWidth: .infinity)
                 }
@@ -376,7 +339,7 @@ struct BookListView: View {
         HStack(alignment: .center, spacing: 12) {
             Text("Mi Biblioteca")
                 .font(.title2)
-                .foregroundColor(.bookInkDark)
+                .foregroundColor(config.shelfHeaderInkColor)
 
             Spacer(minLength: 8)
 
@@ -391,29 +354,11 @@ struct BookListView: View {
                     showingAddBook = true
 #else
                     isReordering = false
-#if os(Windows)
-                    addingDraft = AddBookDraft()
-#endif
                     activePopup = .addBook
 #endif
                 }
                 .buttonStyle(.borderedProminent)
 
-#if os(Windows)
-                ForEach(PluginRegistry.shared.navigationItems(for: config)) { item in
-                    Button(item.title) {
-                        isReordering = false
-                        activePopup = .plugin(item.id)
-                    }
-                    .buttonStyle(.bordered)
-                }
-
-                Button("⚙") {
-                    isReordering = false
-                    activePopup = .settings
-                }
-                .buttonStyle(.bordered)
-#else
                 ForEach(PluginRegistry.shared.navigationItems(for: config)) { item in
                     Button {
                         isReordering = false
@@ -431,7 +376,6 @@ struct BookListView: View {
                     Image(systemName: "gearshape")
                 }
                 .buttonStyle(.bordered)
-#endif
             }
         }
         .padding(.horizontal, 16)
@@ -467,24 +411,6 @@ struct BookListView: View {
         switch popup {
         case .book(let bookID):
             if let selectedBook = viewModel.book(id: bookID) {
-#if os(Windows)
-                BookDetailView(
-                    book: Binding(
-                        get: { viewModel.book(id: bookID) ?? selectedBook },
-                        set: { viewModel.updateBook($0) }
-                    ),
-                    draft: editingDraft,
-                    popupWidth: width,
-                    popupHeight: height,
-                    onDelete: {
-                        closePopup()
-                        viewModel.removeBook(id: bookID)
-                    },
-                    onDone: {
-                        closePopup()
-                    }
-                )
-#else
                 BookDetailView(
                     book: Binding(
                         get: { viewModel.book(id: bookID) ?? selectedBook },
@@ -500,7 +426,6 @@ struct BookListView: View {
                         closePopup()
                     }
                 )
-#endif
             } else {
                 VStack(spacing: 12) {
                     Text("Libro no encontrado")
@@ -517,20 +442,6 @@ struct BookListView: View {
             }
 
         case .addBook:
-#if os(Windows)
-            AddBookView(
-                draft: addingDraft,
-                popupWidth: width,
-                popupHeight: height,
-                onCreate: { newBook in
-                    closePopup()
-                    viewModel.addBook(newBook)
-                },
-                onCancel: {
-                    closePopup()
-                }
-            )
-#else
             AddBookView(
                 popupWidth: width,
                 popupHeight: height,
@@ -542,7 +453,6 @@ struct BookListView: View {
                     closePopup()
                 }
             )
-#endif
 
         case .settings:
             SettingsView(
@@ -586,10 +496,6 @@ struct BookListView: View {
     }
 
     private func closePopup() {
-#if os(Windows)
-        editingDraft = nil
-        addingDraft = nil
-#endif
         activePopup = nil
     }
 

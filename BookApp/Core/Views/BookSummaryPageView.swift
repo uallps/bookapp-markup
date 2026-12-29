@@ -33,14 +33,8 @@ struct BookSummaryPageView: View {
     private var pageContent: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-#if os(Windows)
-                Text("❦")
-                    .font(.headline)
-                    .foregroundColor(accentColor)
-#else
                 Image(systemName: "book.closed")
                     .foregroundColor(accentColor)
-#endif
                 Text("Ex Libris")
                     .font(.headline)
                     .foregroundColor(.bookInkDark)

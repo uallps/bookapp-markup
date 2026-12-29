@@ -114,19 +114,9 @@ struct BookOpeningAnimationView: View {
             }
 #endif
 
-#if os(Windows)
-            Text(subtitle)
-                .bookCaption(color: Color.bookInkDark.opacity(0.75))
-#else
             Text(subtitle)
                 .bookCaption(color: .white)
-#endif
         }
-#if os(Windows)
-        .padding(16)
-        .background(Color.bookPaper)
-        .cornerRadius(12)
-#endif
         .onAppear {
             startAnimation()
         }
@@ -142,13 +132,8 @@ struct BookOpeningAnimationView: View {
         timerHolder.invalidate()
         progress = 0.0
 
-#if os(Windows)
-        let fps: Double = 20.0
-        let duration: Double = 0.42
-#else
         let fps: Double = 24.0
         let duration: Double = 0.40
-#endif
         timerHolder.timer = Timer.scheduledTimer(withTimeInterval: 1.0 / fps, repeats: true) { _ in
             guard !timerHolder.hasFinished else {
                 timerHolder.invalidate()

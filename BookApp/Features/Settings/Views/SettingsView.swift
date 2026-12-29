@@ -213,7 +213,7 @@ struct SettingsView: View {
 
             // Página derecha: Taller de estantería
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 10) {
                     rightPageHeader
 
                     Rectangle()
@@ -280,7 +280,7 @@ struct SettingsView: View {
                             .bookCaption(color: Color.bookInkDark.opacity(0.5))
                     }
                 }
-                .padding(16)
+                .padding(14)
             }
             .shelfFrame(width: pageW, height: innerH)
             .background(Color.bookPaper)
@@ -309,14 +309,8 @@ struct SettingsView: View {
 
     private var rightPageHeader: some View {
         HStack(spacing: 8) {
-#if os(Windows)
-            Text("⚙")
-                .font(.headline)
-                .foregroundColor(.bookAccent)
-#else
             Image(systemName: "gearshape")
                 .foregroundColor(.bookAccent)
-#endif
             Text("Taller de estantería")
                 .font(.headline)
                 .foregroundColor(.bookInkDark)

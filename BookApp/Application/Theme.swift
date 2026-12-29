@@ -83,6 +83,12 @@ extension AppConfig {
     var shelfBackgroundColor: Color {
         Color(red: shelfBgRed, green: shelfBgGreen, blue: shelfBgBlue)
     }
+
+    /// Color de tinta con alto contraste frente al fondo de la estantería (claro u oscuro).
+    var shelfHeaderInkColor: Color {
+        let luminance = 0.2126 * shelfBgRed + 0.7152 * shelfBgGreen + 0.0722 * shelfBgBlue
+        return luminance < 0.45 ? .white : .bookInkDark
+    }
 }
 
 extension BookColor {

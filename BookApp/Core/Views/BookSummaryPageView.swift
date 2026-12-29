@@ -7,8 +7,6 @@ struct BookSummaryPageView: View {
     let title: String
     let author: String
     let status: ReadingStatus
-    let totalPages: Int?
-    let estimatedReadingTime: String?
     let accentColor: Color
     var pageSize: (width: Double, height: Double)? = nil
 
@@ -80,12 +78,6 @@ struct BookSummaryPageView: View {
 
                         HStack(spacing: 6) {
                             summaryPill(statusText)
-                            if let pages = totalPages, pages > 0 {
-                                summaryPill("\(pages) págs.")
-                            }
-                            if let time = estimatedReadingTime {
-                                summaryPill(time)
-                            }
                         }
                     }
                     Spacer(minLength: 0)

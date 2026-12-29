@@ -9,18 +9,8 @@ final class AppConfig {
     static let defaultShelfWoodRGB: (r: Double, g: Double, b: Double) = (0.84, 0.85, 0.89)
     static let defaultShelfBgRGB: (r: Double, g: Double, b: Double) = (0.96, 0.96, 0.98)
 
-    var showDueDates: Bool {
-        didSet { store(showDueDates, forKey: "showDueDates") }
-    }
-    var showPriorities: Bool {
-        didSet { store(showPriorities, forKey: "showPriorities") }
-    }
-    var showStatistics: Bool {
-        didSet { store(showStatistics, forKey: "showStatistics") }
-    }
-    var showNotes: Bool {
-        didSet { store(showNotes, forKey: "showNotes") }
-    }
+    /// Estado de activación persistido por `pluginID` (los plugins compilados arrancan activos por defecto).
+    private(set) var pluginStates: [String: Bool]
     /// Dónde se guardan los libros. En UserDefaults se guarda su nombre ("JSON", "SwiftData").
     var storageType: StorageType {
         didSet { store(storageType.rawValue, forKey: "storageType") }
@@ -56,10 +46,7 @@ final class AppConfig {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        showDueDates = defaults.object(forKey: "showDueDates") as? Bool ?? true
-        showPriorities = defaults.object(forKey: "showPriorities") as? Bool ?? true
-        showStatistics = defaults.object(forKey: "showStatistics") as? Bool ?? true
-        showNotes = defaults.object(forKey: "showNotes") as? Bool ?? true
+        pluginStates = defaults.dictionary(forKey: "pluginStates") as? [String: Bool] ?? [:]
         storageType = StorageType(rawValue: defaults.string(forKey: "storageType") ?? "") ?? .json
 
         shelfWoodRed = defaults.object(forKey: "shelfWoodRed") as? Double ?? Self.defaultShelfWoodRGB.r
@@ -69,6 +56,19 @@ final class AppConfig {
         shelfBgRed = defaults.object(forKey: "shelfBgRed") as? Double ?? Self.defaultShelfBgRGB.r
         shelfBgGreen = defaults.object(forKey: "shelfBgGreen") as? Double ?? Self.defaultShelfBgRGB.g
         shelfBgBlue = defaults.object(forKey: "shelfBgBlue") as? Double ?? Self.defaultShelfBgRGB.b
+    }
+
+    /// Indica si un plugin concreto está activo en tiempo de ejecución.
+    func isPluginEnabled(_ pluginID: String) -> Bool {
+        pluginStates[pluginID] ?? true
+    }
+
+    /// Activa o desactiva un plugin y persiste la preferencia inmediatamente.
+    func setPluginEnabled(_ isEnabled: Bool, for pluginID: String) {
+        var updated = pluginStates
+        updated[pluginID] = isEnabled
+        pluginStates = updated
+        store(updated, forKey: "pluginStates")
     }
 
     /// Restaura los colores originales de nogal y lino cálido.

@@ -9,9 +9,9 @@ final class BookListViewModel {
 
     /// Cada cambio en la lista (marcar, añadir, borrar, mover o editar en el detalle) se guarda.
     var books: [Book] = [
-        Book(title: "El Quijote", author: "Miguel de Cervantes", totalPages: 1345, coverColor: .orange, priority: .high, shelfRow: 0, shelfCol: 0),
-        Book(title: "1984", author: "George Orwell", totalPages: 328, coverColor: .red, priority: .medium, shelfRow: 0, shelfCol: 1),
-        Book(title: "Clean Code", author: "Robert C. Martin", totalPages: 464, coverColor: .blue, shelfRow: 0, shelfCol: 2)
+        Book(title: "El Quijote", author: "Miguel de Cervantes", coverColor: .orange, shelfRow: 0, shelfCol: 0),
+        Book(title: "1984", author: "George Orwell", coverColor: .red, shelfRow: 0, shelfCol: 1),
+        Book(title: "Clean Code", author: "Robert C. Martin", coverColor: .blue, shelfRow: 0, shelfCol: 2)
     ] {
         didSet {
             if !isLoading { save() }

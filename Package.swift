@@ -13,12 +13,25 @@ let backend: Target.Dependency? = nil
 
 let package = Package(
     name: "BookApp",
-    // Productos de la línea: cada trait activo es una variable de compilación (#if Prioridades).
-    // En Xcode, el mismo papel lo cumple el target «BookApp Prioridades».
+    // Productos de la línea: cada trait activo define una variable de compilación (#if <Trait>).
+    // Sin traits se compila el producto Base (solo Core).
+    // En Xcode, el mismo papel lo cumplen los targets «BookApp», «BookApp Comun» y «BookApp Premium».
     traits: [
-        .trait(name: "Prioridades", description: "Característica opcional: prioridad del libro"),
-        .trait(name: "Estadisticas", description: "Característica opcional: estadísticas de lectura"),
-        .trait(name: "Notas", description: "Característica opcional: notas y citas por libro"),
+        .trait(name: "Progreso", description: "F1: progreso de lectura (páginas y porcentaje)"),
+        .trait(name: "Notas", description: "F2: notas y citas por libro"),
+        .trait(name: "Categorias", description: "F3: categorías y filtrado de biblioteca"),
+        .trait(name: "Valoraciones", description: "F4: valoraciones y reseñas"),
+        .trait(name: "Estadisticas", description: "F5: estadísticas de lectura"),
+        .trait(
+            name: "Comun",
+            description: "Producto Común: Core + las 5 features comunes (F1–F5)",
+            enabledTraits: ["Progreso", "Notas", "Categorias", "Valoraciones", "Estadisticas"]
+        ),
+        .trait(
+            name: "Premium",
+            description: "Producto Premium: Core + F1–F5 + features originales del equipo",
+            enabledTraits: ["Comun"]
+        ),
     ],
     dependencies: [
         .package(url: "https://github.com/ualacg019/SwiftOpenUI.git", branch: "develop"),

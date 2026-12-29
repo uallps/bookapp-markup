@@ -34,7 +34,7 @@ extension Color {
     )
 }
 
-/// Estilo del texto secundario de las filas (fecha, prioridad).
+/// Estilo del texto secundario de las filas y tarjetas.
 struct CaptionStyle: ViewModifier {
     var color: Color = .secondary
 
@@ -98,16 +98,3 @@ extension BookColor {
         }
     }
 }
-
-#if Prioridades
-extension Priority {
-    /// Color de cada prioridad. Solo existe en el producto con prioridades.
-    var color: Color {
-        switch self {
-        case .low: return Color(red: 0.14, green: 0.68, blue: 0.50)
-        case .medium: return Color(red: 0.95, green: 0.66, blue: 0.18)
-        case .high: return Color(red: 0.90, green: 0.28, blue: 0.34)
-        }
-    }
-}
-#endif

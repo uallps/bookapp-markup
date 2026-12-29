@@ -5,7 +5,6 @@ import SwiftUI
 struct BookApp: App {
     /// Una sola configuración para toda la app: la comparten Libros, Ajustes y los plugins.
     @State private var config: AppConfig
-    @State private var dueDates: DueDatePlugin
     @State private var bookListViewModel: BookListViewModel
 #if Notas
     @State private var notesPlugin: NotesPlugin
@@ -15,10 +14,9 @@ struct BookApp: App {
 #endif
 
     /// Los plugins se crean y se registran una sola vez, al arrancar la app.
+    /// En el producto Base (sin traits) no se registra ningún plugin.
     init() {
         let config = AppConfig()
-        let dueDates = DueDatePlugin()
-        PluginRegistry.shared.register(dueDates)
 #if Notas
         let notes = NotesPlugin()
         PluginRegistry.shared.register(notes)
@@ -28,7 +26,6 @@ struct BookApp: App {
         PluginRegistry.shared.register(statisticsPlugin)
 #endif
         _config = State(wrappedValue: config)
-        _dueDates = State(wrappedValue: dueDates)
         _bookListViewModel = State(wrappedValue: BookListViewModel(storageProvider: config.storageType.makeProvider()))
     }
 
@@ -49,7 +46,6 @@ struct BookApp: App {
                     .tabItem { Label("Ajustes", systemImage: "gearshape") }
             }
             .environment(config)
-            .environment(dueDates)
             .environment(bookListViewModel)
             .onChange(of: config.storageType) { _, newType in
                 bookListViewModel = BookListViewModel(storageProvider: newType.makeProvider())
@@ -58,7 +54,6 @@ struct BookApp: App {
             BookListView()
                 .id(config.storageType)
                 .environment(config)
-                .environment(dueDates)
                 .environment(bookListViewModel)
                 .onChange(of: config.storageType) { _, newType in
                     bookListViewModel = BookListViewModel(storageProvider: newType.makeProvider())

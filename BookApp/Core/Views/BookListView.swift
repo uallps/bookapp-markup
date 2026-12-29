@@ -35,19 +35,23 @@ private struct ShelfGridContentView: View {
     var onSelectBook: ((UUID) -> Void)? = nil
 
     @Environment(AppConfig.self) private var config
-    @Environment(DueDatePlugin.self) private var dueDates
 
     private let fixedColumns = BookListViewModel.booksPerShelf
     private let fixedRows = BookListViewModel.fixedShelves
 
+    private var visibleBooks: [Book] {
+        PluginRegistry.shared.filterBooks(viewModel.books, config: config)
+    }
+
     private var shelves: [ShelfRow] {
-        (0..<fixedRows).map { row in
+        let filtered = visibleBooks
+        return (0..<fixedRows).map { row in
             var segments: [ShelfSegment] = []
             var emptyRun = 0
             var runStart = 0
 
             for col in 0..<fixedColumns {
-                if let book = viewModel.book(atRow: row, col: col) {
+                if let book = filtered.first(where: { $0.shelfRow == row && $0.shelfCol == col }) {
                     if emptyRun > 0 {
                         segments.append(ShelfSegment(id: "g-\(row)-\(runStart)", kind: .gap(count: emptyRun)))
                         emptyRun = 0
@@ -123,26 +127,23 @@ private struct ShelfGridContentView: View {
 
     @ViewBuilder
     private func bookItem(book: Book) -> some View {
+        let badges = PluginRegistry.shared.bookSpineBadges(for: book, config: config)
         if isReordering {
             BookRowView(
                 book: book,
                 cellWidth: cellWidth,
                 cellHeight: cellHeight,
-                dueDate: dueDates.dueDate(for: book.id),
-                showDueDates: config.showDueDates,
-                showPriorities: config.showPriorities,
+                pluginBadges: badges,
                 isReordering: true
             )
         } else {
 #if os(iOS)
-            NavigationLink(destination: BookDetailView(book: binding(for: book), dueDate: dueDateBinding(for: book))) {
+            NavigationLink(destination: BookDetailView(book: binding(for: book))) {
                 BookRowView(
                     book: book,
                     cellWidth: cellWidth,
                     cellHeight: cellHeight,
-                    dueDate: dueDates.dueDate(for: book.id),
-                    showDueDates: config.showDueDates,
-                    showPriorities: config.showPriorities
+                    pluginBadges: badges
                 )
                 .contextMenu {
                     Button("Eliminar libro") {
@@ -157,9 +158,7 @@ private struct ShelfGridContentView: View {
                 book: book,
                 cellWidth: cellWidth,
                 cellHeight: cellHeight,
-                dueDate: dueDates.dueDate(for: book.id),
-                showDueDates: config.showDueDates,
-                showPriorities: config.showPriorities
+                pluginBadges: badges
             )
             .onTapGesture(count: 2) {
                 onSelectBook?(book.id)
@@ -175,9 +174,7 @@ private struct ShelfGridContentView: View {
                 book: book,
                 cellWidth: cellWidth,
                 cellHeight: cellHeight,
-                dueDate: dueDates.dueDate(for: book.id),
-                showDueDates: config.showDueDates,
-                showPriorities: config.showPriorities,
+                pluginBadges: badges,
                 onSelect: { onSelectBook?(book.id) }
             )
             .contextMenu {
@@ -195,14 +192,6 @@ private struct ShelfGridContentView: View {
         Binding(
             get: { viewModel.book(id: book.id) ?? book },
             set: { viewModel.updateBook($0) }
-        )
-    }
-
-    private func dueDateBinding(for book: Book) -> Binding<Date?> {
-        let plugin = dueDates
-        return Binding(
-            get: { plugin.dueDate(for: book.id) },
-            set: { plugin.setDueDate($0, for: book.id) }
         )
     }
 #endif
@@ -227,7 +216,6 @@ struct BookListView: View {
 #endif
     /// La configuración la crea la app y llega por el entorno: es la misma que edita Ajustes.
     @Environment(AppConfig.self) private var config
-    @Environment(DueDatePlugin.self) private var dueDates
 
     private let fixedColumns = BookListViewModel.booksPerShelf
 
@@ -310,6 +298,17 @@ struct BookListView: View {
             VStack(alignment: .leading, spacing: 0) {
                 shelfHeader
 
+                let headerWidgets = PluginRegistry.shared.libraryHeaderWidgets(for: config)
+                if !headerWidgets.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(headerWidgets) { widget in
+                            widget.makeView()
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 8)
+                }
+
                 if isReordering {
                     reorderBanner
                 }
@@ -333,7 +332,7 @@ struct BookListView: View {
                             onSelectBook: { id in
 #if os(Windows)
                                 if let book = viewModel.book(id: id) {
-                                    editingDraft = BookDetailDraft(book: book, dueDate: dueDates.dueDate(for: id))
+                                    editingDraft = BookDetailDraft(book: book)
                                 }
 #endif
                                 activePopup = .book(id)
@@ -374,26 +373,10 @@ struct BookListView: View {
     // MARK: - Cabecera orgánica de la biblioteca
 
     private var shelfHeader: some View {
-        let totalCount = viewModel.books.count
-        let readingCount = viewModel.books.filter { $0.status == .reading }.count
-        let finishedCount = viewModel.books.filter { $0.status == .finished }.count
-
-        return HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Mi Biblioteca")
-                    .font(.title2)
-                    .foregroundColor(.bookInkDark)
-
-                HStack(spacing: 6) {
-                    headerStatPill("\(totalCount) \(totalCount == 1 ? "libro" : "libros")")
-                    if readingCount > 0 {
-                        headerStatPill("\(readingCount) leyendo")
-                    }
-                    if finishedCount > 0 {
-                        headerStatPill("\(finishedCount) \(finishedCount == 1 ? "terminado" : "terminados")")
-                    }
-                }
-            }
+        HStack(alignment: .center, spacing: 12) {
+            Text("Mi Biblioteca")
+                .font(.title2)
+                .foregroundColor(.bookInkDark)
 
             Spacer(minLength: 8)
 
@@ -455,15 +438,6 @@ struct BookListView: View {
         .padding(.vertical, 12)
     }
 
-    private func headerStatPill(_ text: String) -> some View {
-        Text(text)
-            .bookCaption(color: Color.bookInkDark.opacity(0.75))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(Color.bookPaper)
-            .cornerRadius(6)
-    }
-
     private var reorderBanner: some View {
         HStack(spacing: 8) {
             Text("Arrastra cualquier libro para moverlo o intercambiarlo de hueco en la estantería.")
@@ -499,10 +473,6 @@ struct BookListView: View {
                         get: { viewModel.book(id: bookID) ?? selectedBook },
                         set: { viewModel.updateBook($0) }
                     ),
-                    dueDate: Binding(
-                        get: { dueDates.dueDate(for: bookID) },
-                        set: { dueDates.setDueDate($0, for: bookID) }
-                    ),
                     draft: editingDraft,
                     popupWidth: width,
                     popupHeight: height,
@@ -519,10 +489,6 @@ struct BookListView: View {
                     book: Binding(
                         get: { viewModel.book(id: bookID) ?? selectedBook },
                         set: { viewModel.updateBook($0) }
-                    ),
-                    dueDate: Binding(
-                        get: { dueDates.dueDate(for: bookID) },
-                        set: { dueDates.setDueDate($0, for: bookID) }
                     ),
                     popupWidth: width,
                     popupHeight: height,

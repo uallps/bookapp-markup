@@ -89,17 +89,19 @@ struct SettingsView: View {
     private func iosForm(config: AppConfig) -> some View {
         @Bindable var config = config
         Form {
-            Section(header: Text("Características")) {
-                Toggle("Mostrar fechas de vencimiento", isOn: $config.showDueDates)
-#if Prioridades
-                Toggle("Mostrar prioridades", isOn: $config.showPriorities)
-#endif
-#if Estadisticas
-                Toggle("Mostrar estadísticas", isOn: $config.showStatistics)
-#endif
-#if Notas
-                Toggle("Mostrar notas y citas", isOn: $config.showNotes)
-#endif
+            let pluginSettings = PluginRegistry.shared.settingDescriptors
+            if !pluginSettings.isEmpty {
+                Section(header: Text("Características")) {
+                    ForEach(pluginSettings) { setting in
+                        Toggle(
+                            setting.title,
+                            isOn: Binding(
+                                get: { config.isPluginEnabled(setting.id) },
+                                set: { config.setPluginEnabled($0, for: setting.id) }
+                            )
+                        )
+                    }
+                }
             }
 
             Section(header: Text("Apariencia de la estantería")) {
@@ -155,37 +157,23 @@ struct SettingsView: View {
                         .fill(Color.bookPaperRule.opacity(0.8))
                         .frame(height: 1)
 
-                    Text("CARACTERÍSTICAS")
-                        .bookCaption(color: Color.bookInkDark.opacity(0.6))
+                    let pluginSettings = PluginRegistry.shared.settingDescriptors
+                    if !pluginSettings.isEmpty {
+                        Text("CARACTERÍSTICAS")
+                            .bookCaption(color: Color.bookInkDark.opacity(0.6))
 
-                    VStack(alignment: .leading, spacing: 10) {
-                        preferenceCard(
-                            title: "Mostrar fechas de vencimiento",
-                            subtitle: "Muestra la fecha límite directamente sobre el lomo de cada libro.",
-                            isOn: $config.showDueDates
-                        )
-
-#if Prioridades
-                        preferenceCard(
-                            title: "Mostrar prioridades",
-                            subtitle: "Añade la etiqueta de prioridad en los lomos y en la ficha del libro.",
-                            isOn: $config.showPriorities
-                        )
-#endif
-#if Estadisticas
-                        preferenceCard(
-                            title: "Mostrar estadísticas",
-                            subtitle: "Muestra el resumen de libros totales y por estado de lectura.",
-                            isOn: $config.showStatistics
-                        )
-#endif
-#if Notas
-                        preferenceCard(
-                            title: "Mostrar notas y citas",
-                            subtitle: "Habilita el cuaderno de notas y citas en la página derecha de cada libro.",
-                            isOn: $config.showNotes
-                        )
-#endif
+                        VStack(alignment: .leading, spacing: 10) {
+                            ForEach(pluginSettings) { setting in
+                                preferenceCard(
+                                    title: setting.title,
+                                    subtitle: setting.subtitle,
+                                    isOn: Binding(
+                                        get: { config.isPluginEnabled(setting.id) },
+                                        set: { config.setPluginEnabled($0, for: setting.id) }
+                                    )
+                                )
+                            }
+                        }
                     }
 
 #if canImport(SwiftData)

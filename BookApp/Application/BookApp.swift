@@ -9,6 +9,9 @@ struct BookApp: App {
 #if Notas
     @State private var notesPlugin: NotesPlugin
 #endif
+#if Valoraciones
+    @State private var reviewsPlugin: ReviewsPlugin
+#endif
 #if Estadisticas
     private let statisticsPlugin = StatisticsPlugin()
 #endif
@@ -21,6 +24,11 @@ struct BookApp: App {
         let notes = NotesPlugin()
         PluginRegistry.shared.register(notes)
         _notesPlugin = State(wrappedValue: notes)
+#endif
+#if Valoraciones
+        let reviews = ReviewsPlugin()
+        PluginRegistry.shared.register(reviews)
+        _reviewsPlugin = State(wrappedValue: reviews)
 #endif
 #if Estadisticas
         PluginRegistry.shared.register(statisticsPlugin)

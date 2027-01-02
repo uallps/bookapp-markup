@@ -14,14 +14,6 @@ private struct ActiveBookDrag {
     let targetCol: Int
 }
 
-#if os(Windows)
-/// Almacén mutable sin `@Observable` para que el arrastre en `Canvas` no dispare
-/// `WM_SWIFTUI_REBUILD` en cada `WM_MOUSEMOVE` (lo que destruiría el HWND y perdería `SetCapture`).
-private final class WindowsDragState {
-    var activeDrag: ActiveBookDrag?
-}
-#endif
-
 /// Capa interactiva sobre la estantería en modo edición:
 /// dibuja en vivo el libro levantado siguiendo el puntero y el hueco destino con bordes brillantes.
 struct ShelfDragOverlayView: View {
@@ -34,19 +26,11 @@ struct ShelfDragOverlayView: View {
     let backgroundRGB: (r: Double, g: Double, b: Double)
     let onMove: (UUID, Int, Int) -> Void
 
-#if os(Windows)
-    @State private var dragState = WindowsDragState()
-
-    private var currentActiveDrag: ActiveBookDrag? {
-        dragState.activeDrag
-    }
-#else
     @State private var activeDrag: ActiveBookDrag?
 
     private var currentActiveDrag: ActiveBookDrag? {
         activeDrag
     }
-#endif
 
     private var colStride: Double { slotWidth + 1.0 }
     private var rowStride: Double { slotHeight + woodHeight }
@@ -146,11 +130,7 @@ struct ShelfDragOverlayView: View {
     }
 
     private func setActiveDrag(_ drag: ActiveBookDrag?) {
-#if os(Windows)
-        dragState.activeDrag = drag
-#else
         activeDrag = drag
-#endif
     }
 
     private func resolvedDrag(startX: Double, startY: Double, dx: Double, dy: Double) -> ActiveBookDrag? {
@@ -283,30 +263,6 @@ struct ShelfDragOverlayView: View {
                 context.fill()
             }
         }
-#if os(Windows)
-        for b in books {
-            if currentActiveDrag?.book.id == b.id { continue }
-            guard let r = b.shelfRow, let c = b.shelfCol else { continue }
-            let geom = bookThicknessGeometry(for: b)
-            let bx = Double(c) * colStride + geom.xOffset
-            let by = Double(r) * rowStride
-            let rgb = b.coverColor.rgb
-
-            context.setColor(r: rgb.r, g: rgb.g, b: rgb.b, a: 1.0)
-            context.rectangle(x: bx, y: by, width: geom.width, height: slotHeight)
-            context.fill()
-
-            context.setColor(r: 1.0, g: 1.0, b: 1.0, a: 0.25)
-            context.setLineWidth(1)
-            context.rectangle(x: bx, y: by, width: geom.width, height: slotHeight)
-            context.stroke()
-
-            // Indicador de estado de lectura: hueco (Pendiente), aro grueso (Leyendo), relleno (Terminado)
-            drawWindowsStatusIndicator(b.status, centerX: bx + geom.width / 2.0, centerY: by + 12.0, in: context)
-
-            drawWindowsSpineTitle(b, bx: bx, by: by, width: geom.width, height: slotHeight, in: context)
-        }
-#endif
 #endif
     }
 
@@ -371,74 +327,7 @@ struct ShelfDragOverlayView: View {
         context.setLineWidth(2)
         context.rectangle(x: fx, y: fy, width: geom.width, height: slotHeight)
         context.stroke()
-#if os(Windows)
-        drawWindowsStatusIndicator(drag.book.status, centerX: fx + geom.width / 2.0, centerY: fy + 12.0, in: context)
-        drawWindowsSpineTitle(drag.book, bx: fx, by: fy, width: geom.width, height: slotHeight, opacity: 0.96, in: context)
-#endif
 #endif
     }
-
-#if os(Windows)
-    private func drawWindowsStatusIndicator(
-        _ status: ReadingStatus,
-        centerX: Double,
-        centerY: Double,
-        in context: DrawingContext
-    ) {
-        switch status {
-        case .pending:
-            context.setColor(r: 1.0, g: 1.0, b: 1.0, a: 0.45)
-            context.setLineWidth(1.5)
-            context.arc(centerX: centerX, centerY: centerY, radius: 4.0)
-            context.stroke()
-        case .reading:
-            context.setColor(r: 1.0, g: 1.0, b: 1.0, a: 0.95)
-            context.setLineWidth(1.5)
-            context.arc(centerX: centerX, centerY: centerY, radius: 4.0)
-            context.stroke()
-            context.arc(centerX: centerX, centerY: centerY, radius: 1.8)
-            context.fill()
-        case .finished:
-            context.setColor(r: 1.0, g: 1.0, b: 1.0, a: 0.95)
-            context.arc(centerX: centerX, centerY: centerY, radius: 4.0)
-            context.fill()
-        }
-    }
-
-    private func drawWindowsSpineTitle(
-        _ book: Book,
-        bx: Double,
-        by: Double,
-        width: Double,
-        height: Double,
-        opacity: Double = 1.0,
-        in context: DrawingContext
-    ) {
-        let innerWidth = max(14.0, width - 6.0)
-        let topOffset = 20.0
-        let bottomPadding = 6.0
-        let titleLength = max(24.0, height - topOffset - bottomPadding)
-        let titleLines = width < 38.0 ? 1 : 2
-        let cx = bx + width / 2.0
-        let cy = by + topOffset + titleLength / 2.0
-
-        context.save()
-        context.translate(x: cx, y: cy)
-        context.rotate(-.pi / 2.0)
-        context.setColor(r: 1.0, g: 1.0, b: 1.0, a: opacity)
-        context.drawText(
-            book.title,
-            x: -titleLength / 2.0,
-            y: -innerWidth / 2.0,
-            width: titleLength,
-            height: innerWidth,
-            fontSize: 12,
-            alignment: .center,
-            lineLimit: titleLines,
-            strikethrough: book.status == .finished
-        )
-        context.restore()
-    }
-#endif
 #endif
 }

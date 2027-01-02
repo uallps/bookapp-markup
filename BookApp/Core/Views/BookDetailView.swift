@@ -1,27 +1,6 @@
 import Foundation
 import SwiftUI
 
-#if os(Windows)
-/// Almacén mutable sin `@Observable` para que editar campos de texto en Win32
-/// no dispare un `WM_SWIFTUI_REBUILD` en cada tecla ni destruya los controles.
-final class BookDetailDraft {
-    let bookID: UUID
-    var title: String
-    var author: String
-    var coverColor: BookColor
-    var status: ReadingStatus
-    var showTitleError: Bool = false
-
-    init(book: Book) {
-        self.bookID = book.id
-        self.title = book.title
-        self.author = book.author ?? ""
-        self.coverColor = book.coverColor
-        self.status = book.status
-    }
-}
-#endif
-
 /// Detalle de un libro presentado como libro abierto a doble página tras una animación 3D de apertura:
 /// - Página izquierda: ficha, selector visual de estado (`Pendiente`, `Leyendo`, `Terminado`), edición
 ///   y secciones opcionales inyectadas por `ViewPlugin`.
@@ -35,10 +14,6 @@ struct BookDetailView: View {
 
     @Environment(AppConfig.self) private var config
 
-#if os(Windows)
-    let draft: BookDetailDraft
-    @State private var uiRevision: Int = 0
-#else
 #if canImport(SwiftOpenUI)
     @Environment(\.navigate) private var navigate
 #else
@@ -49,28 +24,10 @@ struct BookDetailView: View {
     @State private var author: String
     @State private var coverColor: BookColor
     @State private var status: ReadingStatus
-#endif
 
     @State private var hasOpened = false
     @State private var selectedPluginPageID: String? = nil
 
-#if os(Windows)
-    init(
-        book: Binding<Book>,
-        draft: BookDetailDraft? = nil,
-        popupWidth: Double? = nil,
-        popupHeight: Double? = nil,
-        onDelete: (() -> Void)? = nil,
-        onDone: (() -> Void)? = nil
-    ) {
-        _book = book
-        self.popupWidth = popupWidth
-        self.popupHeight = popupHeight
-        self.onDelete = onDelete
-        self.onDone = onDone
-        self.draft = draft ?? BookDetailDraft(book: book.wrappedValue)
-    }
-#else
     init(
         book: Binding<Book>,
         popupWidth: Double? = nil,
@@ -89,43 +46,14 @@ struct BookDetailView: View {
         _coverColor = State(wrappedValue: current.coverColor)
         _status = State(wrappedValue: current.status)
     }
-#endif
 
-    private var currentTitle: String {
-#if os(Windows)
-        draft.title
-#else
-        title
-#endif
-    }
-
-    private var currentCoverColor: BookColor {
-#if os(Windows)
-        draft.coverColor
-#else
-        coverColor
-#endif
-    }
-
-    private var currentStatus: ReadingStatus {
-#if os(Windows)
-        draft.status
-#else
-        status
-#endif
-    }
-
+    private var currentTitle: String { title }
+    private var currentCoverColor: BookColor { coverColor }
+    private var currentStatus: ReadingStatus { status }
     private var trimmedTitle: String {
         currentTitle.trimmingCharacters(in: .whitespacesAndNewlines)
     }
-
-    private var currentAuthorText: String {
-#if os(Windows)
-        draft.author
-#else
-        author
-#endif
-    }
+    private var currentAuthorText: String { author }
 
     var body: some View {
         Group {
@@ -149,9 +77,6 @@ struct BookDetailView: View {
     // MARK: - Libro abierto a doble página
 
     private var openBookSpread: some View {
-#if os(Windows)
-        let _ = uiRevision
-#endif
         let accent = currentCoverColor.color
         let displayTitle = trimmedTitle.isEmpty ? book.title : trimmedTitle
         let trimmedAuthor = currentAuthorText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -196,9 +121,7 @@ struct BookDetailView: View {
                             saveChanges()
                         }
                         .buttonStyle(.borderedProminent)
-#if !os(Windows)
                         .disabled(trimmedTitle.isEmpty)
-#endif
                     }
                 }
                 .padding(16)
@@ -345,13 +268,9 @@ struct BookDetailView: View {
                 ForEach(ReadingStatus.allCases) { item in
                     let isSelected = currentStatus == item
                     Button(statusButtonLabel(for: item)) {
-#if os(Windows)
-                        draft.status = item
-                        uiRevision &+= 1
-#else
                         status = item
-#endif
                     }
+                    .font(.caption)
                     .selectableButtonStyle(isSelected)
                 }
             }
@@ -359,51 +278,15 @@ struct BookDetailView: View {
     }
 
     private func statusButtonLabel(for item: ReadingStatus) -> String {
-#if os(Windows)
-        switch item {
-        case .pending:  return "Pendiente"
-        case .reading:  return "Leyendo"
-        case .finished: return "Terminado"
-        }
-#else
         switch item {
         case .pending:  return "○ Pendiente"
         case .reading:  return "◐ Leyendo"
         case .finished: return "✓ Terminado"
         }
-#endif
     }
 
     @ViewBuilder
     private var fieldsSection: some View {
-#if os(Windows)
-        let _ = uiRevision
-        VStack(alignment: .leading, spacing: 8) {
-            TextField("Título del libro", text: Binding(
-                get: { draft.title },
-                set: { draft.title = $0 }
-            ))
-            TextField("Autor (opcional)", text: Binding(
-                get: { draft.author },
-                set: { draft.author = $0 }
-            ))
-            Picker("Color", selection: Binding(
-                get: { draft.coverColor },
-                set: { newValue in
-                    draft.coverColor = newValue
-                    uiRevision &+= 1
-                }
-            )) {
-                ForEach(BookColor.allCases) { color in
-                    Text(color.rawValue).tag(color)
-                }
-            }
-            if draft.showTitleError {
-                Text("Introduce un título para guardar.")
-                    .bookCaption(color: .red)
-            }
-        }
-#else
         VStack(alignment: .leading, spacing: 8) {
             TextField("Título del libro", text: $title)
             TextField("Autor (opcional)", text: $author)
@@ -413,7 +296,6 @@ struct BookDetailView: View {
                 }
             }
         }
-#endif
     }
 
     private func bookGutter(accent: Color) -> some View {
@@ -429,23 +311,6 @@ struct BookDetailView: View {
     }
 
     private func saveChanges() {
-#if os(Windows)
-        let titleToSave = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !titleToSave.isEmpty else {
-            draft.showTitleError = true
-            uiRevision &+= 1
-            return
-        }
-        draft.showTitleError = false
-        let trimmedAuthor = draft.author.trimmingCharacters(in: .whitespacesAndNewlines)
-        var updated = book
-        updated.title = titleToSave
-        updated.author = trimmedAuthor.isEmpty ? nil : trimmedAuthor
-        updated.coverColor = draft.coverColor
-        updated.status = draft.status
-        book = updated
-        onDone?()
-#else
         var updated = book
         updated.title = trimmedTitle
         let trimmedAuthor = author.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -463,6 +328,5 @@ struct BookDetailView: View {
             dismiss()
 #endif
         }
-#endif
     }
 }

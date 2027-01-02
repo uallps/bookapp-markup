@@ -1,32 +1,15 @@
 import Foundation
 import SwiftUI
 
-#if os(Windows)
-/// Almacén mutable sin `@Observable` para que editar campos de texto en Win32
-/// no dispare un `WM_SWIFTUI_REBUILD` en cada tecla ni destruya los controles.
-final class AddBookDraft {
-    var title: String = ""
-    var author: String = ""
-    var coverColor: BookColor = .blue
-    var status: ReadingStatus = .pending
-    var showTitleError: Bool = false
-}
-#endif
-
 /// Formulario para crear un libro nuevo: en iOS como hoja modal y en escritorio
 /// como popup de libro abierto a doble página con animación de apertura.
 struct AddBookView: View {
     @Environment(\.dismiss) private var dismiss
 
-#if os(Windows)
-    let draft: AddBookDraft
-    @State private var uiRevision: Int = 0
-#else
     @State private var title: String = ""
     @State private var author: String = ""
     @State private var coverColor: BookColor = .blue
     @State private var status: ReadingStatus = .pending
-#endif
 #if !os(iOS)
     @State private var hasOpened = false
 #endif
@@ -36,53 +19,10 @@ struct AddBookView: View {
     let onCreate: (Book) -> Void
     var onCancel: () -> Void = {}
 
-#if os(Windows)
-    init(
-        draft: AddBookDraft? = nil,
-        popupWidth: Double? = nil,
-        popupHeight: Double? = nil,
-        onCreate: @escaping (Book) -> Void,
-        onCancel: @escaping () -> Void = {}
-    ) {
-        self.draft = draft ?? AddBookDraft()
-        self.popupWidth = popupWidth
-        self.popupHeight = popupHeight
-        self.onCreate = onCreate
-        self.onCancel = onCancel
-    }
-#endif
-
-    private var currentTitle: String {
-#if os(Windows)
-        draft.title
-#else
-        title
-#endif
-    }
-
-    private var currentAuthor: String {
-#if os(Windows)
-        draft.author
-#else
-        author
-#endif
-    }
-
-    private var currentCoverColor: BookColor {
-#if os(Windows)
-        draft.coverColor
-#else
-        coverColor
-#endif
-    }
-
-    private var currentStatus: ReadingStatus {
-#if os(Windows)
-        draft.status
-#else
-        status
-#endif
-    }
+    private var currentTitle: String { title }
+    private var currentAuthor: String { author }
+    private var currentCoverColor: BookColor { coverColor }
+    private var currentStatus: ReadingStatus { status }
 
     private var trimmedTitle: String {
         currentTitle.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -132,9 +72,6 @@ struct AddBookView: View {
 
 #if !os(iOS)
     private var openAddBookSpread: some View {
-#if os(Windows)
-        let _ = uiRevision
-#endif
         let accent = currentCoverColor.color
         let displayTitle = trimmedTitle.isEmpty ? "Título del libro" : trimmedTitle
         let displayAuthor = trimmedAuthor.isEmpty ? "Autor desconocido" : trimmedAuthor
@@ -166,65 +103,6 @@ struct AddBookView: View {
                         .fill(Color.bookPaperRule.opacity(0.8))
                         .frame(height: 1)
 
-#if os(Windows)
-                    VStack(alignment: .leading, spacing: 8) {
-                        TextField("Título del libro", text: Binding(
-                            get: { draft.title },
-                            set: { draft.title = $0 }
-                        ))
-                        TextField("Autor (opcional)", text: Binding(
-                            get: { draft.author },
-                            set: { draft.author = $0 }
-                        ))
-                        Picker("Color", selection: Binding(
-                            get: { draft.coverColor },
-                            set: { newValue in
-                                draft.coverColor = newValue
-                                uiRevision &+= 1
-                            }
-                        )) {
-                            ForEach(BookColor.allCases) { color in
-                                Text(color.rawValue).tag(color)
-                            }
-                        }
-                        if draft.showTitleError {
-                            Text("Introduce un título para crear el libro.")
-                                .bookCaption(color: .red)
-                        }
-                    }
-
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Estado inicial")
-                            .bookCaption(color: Color.bookInkDark.opacity(0.75))
-
-                        HStack(spacing: 4) {
-                            ForEach(ReadingStatus.allCases) { item in
-                                let isSelected = currentStatus == item
-                                Button(statusButtonLabel(for: item)) {
-                                    draft.status = item
-                                    uiRevision &+= 1
-                                }
-                                .selectableButtonStyle(isSelected)
-                            }
-                        }
-                    }
-
-                    Spacer(minLength: 8)
-
-                    HStack(spacing: 8) {
-                        Text("p. 1")
-                            .bookCaption(color: Color.bookInkDark.opacity(0.5))
-                        Spacer()
-                        Button("Cancelar") {
-                            onCancel()
-                        }
-                        .buttonStyle(.bordered)
-                        Button("Crear libro") {
-                            saveBook()
-                        }
-                        .buttonStyle(.borderedProminent)
-                    }
-#else
                     VStack(alignment: .leading, spacing: 8) {
                         TextField("Título del libro", text: $title)
                         TextField("Autor (opcional)", text: $author)
@@ -239,12 +117,13 @@ struct AddBookView: View {
                         Text("Estado inicial")
                             .bookCaption(color: Color.bookInkDark.opacity(0.75))
 
-                        HStack(spacing: 6) {
+                        HStack(spacing: 4) {
                             ForEach(ReadingStatus.allCases) { item in
                                 let isSelected = status == item
                                 Button(statusButtonLabel(for: item)) {
                                     status = item
                                 }
+                                .font(.caption)
                                 .selectableButtonStyle(isSelected)
                             }
                         }
@@ -266,7 +145,6 @@ struct AddBookView: View {
                         .buttonStyle(.borderedProminent)
                         .disabled(trimmedTitle.isEmpty)
                     }
-#endif
                 }
                 .padding(16)
             }
@@ -360,19 +238,11 @@ struct AddBookView: View {
     }
 
     private func statusButtonLabel(for item: ReadingStatus) -> String {
-#if os(Windows)
-        switch item {
-        case .pending:  return "Pendiente"
-        case .reading:  return "Leyendo"
-        case .finished: return "Terminado"
-        }
-#else
         switch item {
         case .pending:  return "○ Pendiente"
         case .reading:  return "◐ Leyendo"
         case .finished: return "✓ Terminado"
         }
-#endif
     }
 #endif
 
@@ -401,23 +271,6 @@ struct AddBookView: View {
 #endif
 
     private func saveBook() {
-#if os(Windows)
-        let titleToSave = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !titleToSave.isEmpty else {
-            draft.showTitleError = true
-            uiRevision &+= 1
-            return
-        }
-        draft.showTitleError = false
-        let trimmedAuthor = draft.author.trimmingCharacters(in: .whitespacesAndNewlines)
-        let book = Book(
-            title: titleToSave,
-            author: trimmedAuthor.isEmpty ? nil : trimmedAuthor,
-            coverColor: draft.coverColor,
-            status: draft.status
-        )
-        onCreate(book)
-#else
         let trimmedAuthor = author.trimmingCharacters(in: .whitespacesAndNewlines)
         let book = Book(
             title: trimmedTitle,
@@ -428,7 +281,6 @@ struct AddBookView: View {
         onCreate(book)
 #if os(iOS)
         dismiss()
-#endif
 #endif
     }
 }

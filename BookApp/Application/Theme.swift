@@ -24,6 +24,8 @@ extension Color {
     static let bookGutterShadow = Color(red: 0.22, green: 0.17, blue: 0.12)
     /// Tinta oscura cálida para texto sobre papel.
     static let bookInkDark = Color(red: 0.18, green: 0.16, blue: 0.14)
+    /// Dorado cálido para las estrellas de valoración.
+    static let bookStar = Color(red: 0.93, green: 0.67, blue: 0.16)
     /// Cubierta pizarra editorial para el libro de Ajustes.
     static let settingsCoverRGB: (r: Double, g: Double, b: Double) = (0.24, 0.27, 0.34)
     static let settingsCoverDarkRGB: (r: Double, g: Double, b: Double) = (0.17, 0.19, 0.25)
